@@ -9,6 +9,7 @@ import { createPostPipeline } from './postfx.js';
 import { GrassField } from './grass.js';
 import { createVillagers } from './npc.js';
 import { FishSystem } from './fish.js';
+import { Game } from './game.js';
 import { POST } from './config.js';
 
 const container = document.querySelector('#app');
@@ -52,11 +53,24 @@ window.addEventListener('resize', () => {
   if (post) post.setSize(window.innerWidth, window.innerHeight);
 });
 
-const usePost = POST.enabled && new URLSearchParams(location.search).get('nopost') !== '1';
+const params = new URLSearchParams(location.search);
+const usePost = POST.enabled && params.get('nopost') !== '1';
 const post = usePost ? createPostPipeline(renderer, scene, camera) : null;
 
+const game = new Game({ controller, npcs, spawn: SPAWN });
+
 // Perf probe for the verification harness (negligible cost; ships fine).
-window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, fish, debug: {} };
+window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, fish, game, debug: {} };
+
+// Test hooks (?test=1 only): scripted game-loop verification.
+if (params.get('test') === '1') {
+  window.__test = {
+    game,
+    begin: () => game.begin(),
+    restart: () => game.restart(),
+    villagers: npcs.villagers,
+  };
+}
 
 // With the composer, every pass is its own renderer.render() and info would
 // reset per pass; reset manually once per frame so stats cover the frame.
@@ -83,6 +97,7 @@ renderer.setAnimationLoop((time) => {
   grass.update(dt, character.root.position);
   npcs.update(dt, character.root.position);
   fish.update(dt);
+  game.update(dt);
   if (post) post.render();
   else renderer.render(scene, camera);
 });

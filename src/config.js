@@ -52,6 +52,33 @@ export const NPC = {
   turnSpeed: 8,
 };
 
+export const GAME = {
+  attackRange: 2.5, // units
+  attackArcDeg: 120, // total cone in front of the player
+  attackCooldown: 1.0, // seconds
+  stamina: {
+    drainPerSec: 0.2, // full bar ≈ 5s of sprint
+    regenPerSec: 0.12, // ≈ 8.3s to refill
+    regenDelay: 0.7, // pause after sprinting before regen kicks in
+    recoverAt: 0.25, // exhausted until the bar refills to this level
+  },
+  hunter: {
+    speedFactor: 0.95, // × player run speed
+    predictTime: 0.5, // seconds of player velocity lead
+    catchDist: 2.0,
+    spawnCue: 2.2, // seconds of roar banner + camera shake
+    vignetteStart: 30, // distance where the red vignette begins
+    vignetteFull: 6, // distance where it peaks
+    maxWadeDepth: 0.12,
+  },
+  villagerFleeSpeed: 4.9, // just under player run speed (5.4)
+  zigzag: {
+    intervalMin: 0.9, // panicked direction wobble while fleeing
+    intervalMax: 1.8,
+    angleMax: 0.9, // radians of lateral swerve
+  },
+};
+
 export const FISH = {
   intervalMin: 4,
   intervalMax: 10,

@@ -39,17 +39,27 @@ class Villager {
 
     this.rng = rng;
     this.trees = trees;
-    this.state = 'IDLE';
+    this.alive = true;
     this.anim = '';
-    this.heading = rng() * Math.PI * 2;
-    this.root.rotation.y = this.heading;
-    this.speed = 0;
-    this.idleTimer = NPC.idleTimeMin + rng() * (NPC.idleTimeMax - NPC.idleTimeMin);
     this.waypoint = new THREE.Vector2();
-    this.stuckTimer = 0;
-    this._fadeTo('idle');
+    this.respawn(pos);
     // Start mixers at random clip offsets so villagers don't move in sync.
     this.mixer.update(rng() * 2);
+  }
+
+  respawn(pos) {
+    this.alive = true;
+    this.root.visible = true;
+    this.root.scale.setScalar(1);
+    this.root.position.copy(pos);
+    this.root.position.y = terrainHeight(pos.x, pos.z);
+    this.state = 'IDLE';
+    this.heading = this.rng() * Math.PI * 2;
+    this.root.rotation.y = this.heading;
+    this.speed = 0;
+    this.idleTimer = NPC.idleTimeMin + this.rng() * (NPC.idleTimeMax - NPC.idleTimeMin);
+    this.stuckTimer = 0;
+    this._fadeTo('idle');
   }
 
   _fadeTo(name) {
@@ -101,6 +111,7 @@ class Villager {
   }
 
   update(dt, playerPos) {
+    if (!this.alive) return;
     const pos = this.root.position;
     const distToPlayer = Math.hypot(pos.x - playerPos.x, pos.z - playerPos.z);
 
@@ -202,29 +213,40 @@ class Villager {
   }
 }
 
+// Spawn point on the meadow ring, away from the player spawn at (0, 30).
+function pickSpawn(rng) {
+  let x = 0;
+  let z = 0;
+  for (let tries = 0; tries < 40; tries++) {
+    const a = rng() * Math.PI * 2;
+    const r = NPC.wanderRadiusMin + rng() * (NPC.wanderRadiusMax - NPC.wanderRadiusMin);
+    x = Math.cos(a) * r;
+    z = Math.sin(a) * r;
+    const y = terrainHeight(x, z);
+    if (y > WATER_LEVEL + 0.2 && y < 12 && Math.hypot(x, z - 30) > 18) break;
+  }
+  return new THREE.Vector3(x, 0, z);
+}
+
 export async function createVillagers(scene, trees) {
   const rigs = await Promise.all(RIGS.map((r) => loadRig(r.mesh, r.clips, r.height)));
   const rng = mulberry32(8008);
   const villagers = [];
   for (let i = 0; i < NPC.count; i++) {
     const rig = rigs[i % rigs.length];
-    // Spawn on the meadow ring, away from the player spawn at (0, 30).
-    let x = 0;
-    let z = 0;
-    for (let tries = 0; tries < 40; tries++) {
-      const a = rng() * Math.PI * 2;
-      const r = NPC.wanderRadiusMin + rng() * (NPC.wanderRadiusMax - NPC.wanderRadiusMin);
-      x = Math.cos(a) * r;
-      z = Math.sin(a) * r;
-      const y = terrainHeight(x, z);
-      if (y > WATER_LEVEL + 0.2 && y < 12 && Math.hypot(x, z - 30) > 18) break;
-    }
-    villagers.push(new Villager(scene, rig.base, rig.clips, new THREE.Vector3(x, 0, z), rng, trees));
+    villagers.push(new Villager(scene, rig.base, rig.clips, pickSpawn(rng), rng, trees));
   }
   return {
     villagers,
     update(dt, playerPos) {
       for (const v of villagers) v.update(dt, playerPos);
+    },
+    aliveCount() {
+      return villagers.filter((v) => v.alive).length;
+    },
+    respawnAll() {
+      const respawnRng = mulberry32(8008 + ((Math.random() * 1e6) | 0));
+      for (const v of villagers) v.respawn(pickSpawn(respawnRng));
     },
   };
 }

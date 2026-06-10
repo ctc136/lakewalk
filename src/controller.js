@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { terrainHeight, WATER_LEVEL } from './world.js';
 import { getMoveVector, isRunning, consumeJump } from './input.js';
+import { GAME } from './config.js';
 
 const WALK_SPEED = 2.1;
 const RUN_SPEED = 5.4;
@@ -29,10 +30,29 @@ export class CharacterController {
     this.verticalVelocity = 0;
     this.grounded = true;
     this.state = '';
+    // Game hooks: when disabled the controller ignores input (start/end
+    // screens). Stamina gates sprinting; exhausted = walk until recovery.
+    this.enabled = true;
+    this.stamina = 1;
+    this.exhausted = false;
+    this._regenWait = 0;
 
     this.actions.jump.setLoop(THREE.LoopOnce);
     this.actions.jump.clampWhenFinished = true;
 
+    this._fadeTo('idle');
+  }
+
+  reset(spawn, heading = Math.PI) {
+    this.root.position.copy(spawn);
+    this.root.position.y = terrainHeight(spawn.x, spawn.z);
+    this.heading = heading;
+    this.root.rotation.y = heading;
+    this.speed = 0;
+    this.verticalVelocity = 0;
+    this.grounded = true;
+    this.stamina = 1;
+    this.exhausted = false;
     this._fadeTo('idle');
   }
 
@@ -47,9 +67,23 @@ export class CharacterController {
   }
 
   update(dt, camera) {
-    const move = getMoveVector();
-    const running = isRunning();
+    const move = this.enabled ? getMoveVector() : { x: 0, y: 0 };
+    if (!this.enabled) consumeJump(); // drain queued jumps while screens are up
     const hasInput = move.x !== 0 || move.y !== 0;
+
+    // Stamina: drain while actually sprinting, regen (after a beat) otherwise.
+    const wantsRun = isRunning() && hasInput;
+    const running = wantsRun && !this.exhausted && this.stamina > 0;
+    const ST = GAME.stamina;
+    if (running && this.speed > WALK_SPEED * 0.9) {
+      this.stamina = Math.max(0, this.stamina - ST.drainPerSec * dt);
+      this._regenWait = ST.regenDelay;
+      if (this.stamina === 0) this.exhausted = true;
+    } else {
+      this._regenWait -= dt;
+      if (this._regenWait <= 0) this.stamina = Math.min(1, this.stamina + ST.regenPerSec * dt);
+      if (this.exhausted && this.stamina >= ST.recoverAt) this.exhausted = false;
+    }
 
     // Camera-relative move direction on the ground plane.
     const moveDir = new THREE.Vector3();
