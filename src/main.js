@@ -6,6 +6,7 @@ import { ThirdPersonCamera } from './camera.js';
 import { createDressing } from './dressing.js';
 import { createHUD } from './hud.js';
 import { createPostPipeline } from './postfx.js';
+import { GrassField } from './grass.js';
 import { POST } from './config.js';
 
 const container = document.querySelector('#app');
@@ -34,6 +35,7 @@ character.root.position.copy(SPAWN);
 character.root.rotation.y = Math.PI; // face the lake
 scene.add(character.root);
 const controller = new CharacterController(character);
+const grass = new GrassField(scene, character.root.position);
 const cameraRig = new ThirdPersonCamera(camera, character.root, renderer.domElement);
 cameraRig.update(0); // place the camera before first render
 
@@ -66,6 +68,7 @@ renderer.setAnimationLoop(() => {
   world.sun.position.set(p.x + 60, p.y + 55, p.z + 35);
   world.sun.target.position.copy(p);
   world.water.userData.timeUniform.value += dt;
+  grass.update(dt, character.root.position);
   if (post) post.render();
   else renderer.render(scene, camera);
 });

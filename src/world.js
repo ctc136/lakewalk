@@ -59,6 +59,10 @@ function colorAt(x, z, y, slope) {
   } else {
     const grassMix = 0.5 + 0.5 * fbm(x * 0.08, z * 0.08, 2);
     c.copy(COLOR_GRASS_A).lerp(COLOR_GRASS_B, grassMix);
+    // Meadow mottling: high-frequency tone variation so bare terrain beyond
+    // the grass-blade window doesn't read as a flat green sheet.
+    const mottle = fbm(x * 0.35 + 11.3, z * 0.35 - 4.7, 2);
+    c.offsetHSL(mottle * 0.015, mottle * 0.06, mottle * 0.045);
     // Rock takes over on steep faces and at altitude.
     const rockiness = Math.max(smoothstep(0.45, 0.75, slope), smoothstep(14, 24, y));
     c.lerp(COLOR_ROCK, rockiness);

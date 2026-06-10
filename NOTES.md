@@ -13,6 +13,17 @@ Running log of decisions and bugs, milestone by milestone. (Phase 1 = bottom hal
 - All tunables (SSAO, bloom, sky, exposure + upcoming grass/NPC/fish) live in `src/config.js`.
 - Perf (headless): **147 draw calls / 120 fps with post, 65 / 120 without**. Phase 1 baseline was 34 calls (single render, per-call info reset — not directly comparable to the new accounting).
 
+## P2 Milestone 2 — Grass (2026-06-10)
+
+- `src/grass.js`: one `InstancedMesh`, 64,000 tapered blades (3 tris each), one patched `MeshStandardMaterial`. Baked vertex-color gradient (dim base → bright tip) × per-instance HSL tint.
+- **Moving window**: each blade owns a fixed lattice offset in a 72×72m square; its world position is the copy of that lattice point nearest the player (`tile = round((player - offset) / window)`). Blades teleport a full window-width when the player crosses a tile boundary — always outside the fade radius, so no visible pop. CPU loop only rewrites matrices for blades whose tile changed; masked-out spots (sand, water, slope > 0.42, rock above y=18) get scale 0.
+- **Wind**: vertex shader (via `onBeforeCompile`) — tip-weighted (`aHeight²`) dual-axis sine sway modulated by a slow drifting gust term; instance position read from `instanceMatrix[3]` keys the phase so the field doesn't sway in lockstep.
+- **Edge fade**: blades shrink to zero between 78% and 98% of the 36m window radius, in-shader.
+- Terrain got high-frequency HSL mottling in the grass band so the bald terrain beyond the window reads as meadow, not flat green.
+- **Tuning**: first pass (36k blades, 0.55 tall, 9cm wide over an 80m window) read as sparse spikes; final 64k shorter narrower blades over 72m looks lush.
+- `frustumCulled = false` on the grass mesh (the window follows the player; instanced bounds wouldn't track it anyway).
+- Perf while sprinting (max recycling + full upload): **149 draw calls, 681k triangles, 120 fps headless** — grass costs ~2 draw calls and ~384k tris across the two scene passes.
+
 ## Milestone 1 — Scaffold (2026-06-09)
 
 - Vite 8.0.16 + Three.js 0.184.0, vanilla JS modules, no framework.

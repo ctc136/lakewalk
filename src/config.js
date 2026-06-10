@@ -24,11 +24,11 @@ export const SKY = {
 };
 
 export const GRASS = {
-  count: 36000, // instances in the moving window
-  radius: 40, // spawn window radius around the player
+  count: 64000, // instances in the moving window
+  radius: 36, // spawn window radius around the player
   fadeStart: 0.78, // fraction of radius where blades start shrinking away
-  bladeHeight: 0.55,
-  bladeHeightJitter: 0.45,
+  bladeHeight: 0.48,
+  bladeHeightJitter: 0.5,
   windStrength: 0.22,
   windFrequency: 1.4,
   minGroundY: 0.7, // no grass on sand/underwater (sand band ends ~0.9)
