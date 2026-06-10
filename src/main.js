@@ -41,6 +41,9 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// Perf probe for the verification harness (negligible cost; ships fine).
+window.__lakewalk = { renderer, scene };
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);

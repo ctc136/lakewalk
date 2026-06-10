@@ -57,3 +57,19 @@ Running log of decisions and bugs, milestone by milestone.
 - Sun + shadow camera now follow the player each frame so shadows work across the whole 135m playable radius (frustum is only ±55).
 - Water animation was already in (M2); left as-is.
 - Verified: desktop screenshot shows forested bowl, hint, attribution; touch context (Playwright `hasTouch`) shows joystick/JUMP; functional drag of the joystick moves the character and hint fades to opacity 0. No tree/character collision — accepted scope cut for a walking demo, noted in README.
+
+## Milestone 7 — Hardening (2026-06-09)
+
+- Perf probe (`scripts/perf-test.js`, run while holding Shift+W): **34 draw calls, 103,808 triangles, 9 shader programs, ~116–120 fps** in headless Chromium — well clear of the 60fps target for an M-series GPU.
+- Production bundle verified end-to-end: `vite preview` on :4173, screenshot identical to dev, same perf numbers, no console errors (FBX paths with spaces work in the built bundle).
+- Bundle: 636 kB JS (168 kB gzip) — the Vite >500 kB chunk warning is just Three.js itself; acceptable for a 3D demo, left unsplit.
+- `window.__lakewalk = { renderer, scene }` exposed for the perf probe; negligible and ships.
+- Final acceptance sweep: all criteria pass (see README + gallery below).
+
+## Screenshot gallery
+
+| | |
+| --- | --- |
+| ![Spawn](docs/screenshots/spawn.png) *Spawn: chase camera framing the lake* | ![Overview](docs/screenshots/overview.png) *Dressed scene with HUD* |
+| ![Jump](docs/screenshots/jump.png) *Mid-jump at the shoreline* | ![Close-up](docs/screenshots/closeup.png) *Zoomed in (scroll)* |
+| ![Touch](docs/screenshots/touch.png) *Touch UI: joystick + JUMP* | ![World](docs/screenshots/world-only.png) *Bare world (Milestone 2)* |
