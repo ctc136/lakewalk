@@ -39,3 +39,12 @@ Running log of decisions and bugs, milestone by milestone.
 - Anti foot-slide: walk/run `timeScale = speed / clipNaturalSpeed` (1.6 and 4.2 m/s, eyeballed), clamped 0.6–1.8.
 - Lake boundary implemented here (was scheduled for M6, but the controller owns position): if ground under the new position is deeper than 0.45 below water level, revert XZ and nudge outward. World edge clamp at r=135.
 - Verified via held-key screenshots: W walks toward lake (camera-relative), Shift+W runs to the shore and is stopped at wading depth by the boundary, Space captured mid-air at 400ms.
+
+## Milestone 5 — Camera (2026-06-09)
+
+- `src/camera.js`: yaw/pitch/distance orbit rig. Follow smoothing via exponential damping (`1 - exp(-6dt)`) on the look-target only — the camera boom is rigid from the smoothed target, which avoids the "rubber-band lag" feel while still softening character motion.
+- Drag orbit uses Pointer Events with pointer capture (works for mouse and touch); wheel zoom is exponential (`distance *= exp(deltaY/1000)`), clamped 2.2–13.
+- Terrain avoidance is two-stage: (1) march 10 samples along the boom and pull the camera in front of the first blocked sample; (2) hard floor clamp `terrainHeight + 0.3` at the final position, both using the analytic height function — no raycasts.
+- **Bug fixed**: initial yaw was π, which spawned the camera between the character and the lake, framing empty hills. Flipped to 0 so the opening shot looks across the lake at the rim.
+- Extended `scripts/shoot.js` with `--drag dx,dy` and `--scroll dy`.
+- Verified: follow during walk, 350px drag orbits ~100°, scroll -600 zooms to ~3.3m, pitch floored at -0.15 keeps the camera above terrain (no underground view).

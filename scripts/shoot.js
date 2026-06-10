@@ -52,8 +52,30 @@ if (keySpec) {
     for (const k of mapped.reverse()) await page.keyboard.up(k);
     await page.waitForTimeout(150);
   }
-} else {
+} else if (!args.includes('--drag') && !args.includes('--scroll')) {
   await snap('');
+}
+
+const dragSpec = get('--drag', null);
+if (dragSpec) {
+  const [dx, dy] = dragSpec.split(',').map(Number);
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(640 + (dx * i) / 10, 360 + (dy * i) / 10);
+    await page.waitForTimeout(16);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  await snap('drag');
+}
+
+const scrollSpec = get('--scroll', null);
+if (scrollSpec) {
+  await page.mouse.move(640, 360);
+  await page.mouse.wheel(0, Number(scrollSpec));
+  await page.waitForTimeout(600);
+  await snap('scroll');
 }
 
 if (errors.length) {

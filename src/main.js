@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createWorld, terrainHeight } from './world.js';
 import { loadCharacter } from './character.js';
 import { CharacterController } from './controller.js';
+import { ThirdPersonCamera } from './camera.js';
 
 const container = document.querySelector('#app');
 
@@ -27,10 +28,8 @@ character.root.position.copy(SPAWN);
 character.root.rotation.y = Math.PI; // face the lake
 scene.add(character.root);
 const controller = new CharacterController(character);
-
-// Temporary fixed view of the character until the chase camera lands (M5).
-camera.position.set(SPAWN.x + 3, SPAWN.y + 2.2, SPAWN.z + 4.5);
-camera.lookAt(SPAWN.x, SPAWN.y + 1.2, SPAWN.z);
+const cameraRig = new ThirdPersonCamera(camera, character.root, renderer.domElement);
+cameraRig.update(0); // place the camera before first render
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -42,6 +41,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   controller.update(dt, camera);
+  cameraRig.update(dt);
   world.water.userData.timeUniform.value += dt;
   renderer.render(scene, camera);
 });
