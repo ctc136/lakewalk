@@ -94,6 +94,27 @@ const CSS = /* css */ `
 }
 .stamina-fill.low { background: linear-gradient(90deg, #d0876f, #e0b27a); }
 .hidden { display: none !important; }
+.roar-banner {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #ff6b6b;
+  text-shadow: 0 0 22px rgba(255, 40, 40, 0.65), 0 2px 6px rgba(0, 0, 0, 0.8);
+  z-index: 15;
+  pointer-events: none;
+  animation: roar 0.45s ease-out;
+  white-space: nowrap;
+}
+@keyframes roar {
+  0% { transform: translateX(-50%) scale(2.4); opacity: 0; }
+  60% { transform: translateX(-50%) scale(0.95); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); }
+}
+.roar-banner.fadeout { transition: opacity 0.6s; opacity: 0; }
 `;
 
 function div(className, html, parent = document.body) {
@@ -221,6 +242,7 @@ export class Game {
 
   // Full world reset, no page reload.
   restart() {
+    this._catchTimer = null;
     this.effects.reset();
     this.npcs.respawnAll();
     this.controller.reset(this.spawn);
@@ -253,6 +275,19 @@ export class Game {
     }
   }
 
+  showBanner(text, seconds = GAME.hunter.spawnCue) {
+    const el = div('roar-banner', text);
+    setTimeout(() => el.classList.add('fadeout'), (seconds - 0.6) * 1000);
+    setTimeout(() => el.remove(), seconds * 1000);
+  }
+
+  // Hunter reached the player: freeze, let the swing read, then end.
+  hunterCaught() {
+    if (this.state !== 'PLAYING' || this._catchTimer != null) return;
+    this.controller.enabled = false;
+    this._catchTimer = 0.8;
+  }
+
   tagVillager(v) {
     if (!v.alive || this.state !== 'PLAYING') return;
     v.alive = false; // AI stops; bonk owns the visuals from here
@@ -266,6 +301,14 @@ export class Game {
   update(dt) {
     if (this.state !== 'PLAYING') return;
     this.elapsed += dt;
+    if (this._catchTimer != null) {
+      this._catchTimer -= dt;
+      if (this._catchTimer <= 0) {
+        this._catchTimer = null;
+        this.gameOver();
+      }
+      return; // caught: no more attacks/win checks
+    }
     this._attackCheck();
     this.timerEl.textContent = this._fmtTime(this.elapsed);
     const s = this.controller.stamina;

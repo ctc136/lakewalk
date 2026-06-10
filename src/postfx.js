@@ -6,7 +6,35 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { POST } from './config.js';
+
+// Danger vignette: red edges that close in as the Hunter approaches.
+const VignetteShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uIntensity: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uIntensity;
+    varying vec2 vUv;
+    void main() {
+      vec4 color = texture2D(tDiffuse, vUv);
+      float d = distance(vUv, vec2(0.5));
+      float vig = smoothstep(0.28, 0.78, d) * uIntensity;
+      color.rgb = mix(color.rgb, vec3(0.45, 0.015, 0.015), vig * 0.9);
+      gl_FragColor = color;
+    }
+  `,
+};
 
 export function createPostPipeline(renderer, scene, camera) {
   const composer = new EffectComposer(renderer);
@@ -31,12 +59,19 @@ export function createPostPipeline(renderer, scene, camera) {
   );
   composer.addPass(bloom);
 
+  const vignette = new ShaderPass(VignetteShader);
+  composer.addPass(vignette);
+
   composer.addPass(new OutputPass());
 
   return {
     composer,
     ssao,
     bloom,
+    vignette,
+    setDanger(k) {
+      vignette.uniforms.uIntensity.value = k;
+    },
     render() {
       composer.render();
     },

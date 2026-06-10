@@ -24,6 +24,7 @@ export class ThirdPersonCamera {
     this._dragging = false;
     this._lastX = 0;
     this._lastY = 0;
+    this._shake = null;
 
     domElement.addEventListener('pointerdown', (e) => {
       // The touch joystick (left-bottom corner) owns its own pointers.
@@ -58,6 +59,10 @@ export class ThirdPersonCamera {
       },
       { passive: false }
     );
+  }
+
+  shake(intensity = 0.3, duration = 0.8) {
+    this._shake = { t: duration, dur: duration, k: intensity };
   }
 
   update(dt) {
@@ -97,6 +102,18 @@ export class ThirdPersonCamera {
     // Hard floor: never below the terrain even if the march missed a spike.
     const floor = terrainHeight(desired.x, desired.z) + GROUND_CLEARANCE * 0.6;
     if (desired.y < floor) desired.y = floor;
+
+    if (this._shake) {
+      this._shake.t -= dt;
+      if (this._shake.t <= 0) {
+        this._shake = null;
+      } else {
+        const f = (this._shake.t / this._shake.dur) * this._shake.k;
+        desired.x += (Math.random() - 0.5) * f;
+        desired.y += (Math.random() - 0.5) * f;
+        desired.z += (Math.random() - 0.5) * f;
+      }
+    }
 
     this.camera.position.copy(desired);
     this.camera.lookAt(this.smoothedTarget);

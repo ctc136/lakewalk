@@ -11,6 +11,8 @@ import { createVillagers } from './npc.js';
 import { FishSystem } from './fish.js';
 import { Game } from './game.js';
 import { Effects } from './effects.js';
+import { loadHunter } from './hunter.js';
+import { GAME } from './config.js';
 import { POST } from './config.js';
 
 const container = document.querySelector('#app');
@@ -34,9 +36,10 @@ createHUD();
 const SPAWN = new THREE.Vector3(0, 0, 30);
 SPAWN.y = terrainHeight(SPAWN.x, SPAWN.z);
 
-const [character, npcs] = await Promise.all([
+const [character, npcs, hunter] = await Promise.all([
   loadCharacter(),
   createVillagers(scene, dressing.treePositions),
+  loadHunter(scene, dressing.treePositions),
 ]);
 character.root.position.copy(SPAWN);
 character.root.rotation.y = Math.PI; // face the lake
@@ -60,6 +63,13 @@ const post = usePost ? createPostPipeline(renderer, scene, camera) : null;
 
 const effects = new Effects(scene);
 const game = new Game({ controller, npcs, spawn: SPAWN, effects });
+game.hunter = hunter;
+game.onFirstTag.push(() => {
+  hunter.spawn(character.root.position);
+  cameraRig.shake(0.55, 1.1);
+  game.showBanner('⚠ THE HUNTER HAS AWOKEN ⚠');
+});
+game.onRestart.push(() => hunter.despawn());
 
 // Perf probe for the verification harness (negligible cost; ships fine).
 window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, fish, game, debug: {} };
@@ -73,6 +83,12 @@ if (params.get('test') === '1') {
     villagers: npcs.villagers,
     tag: (i) => game.tagVillager(npcs.villagers[i]),
     tagAll: () => npcs.villagers.forEach((v) => game.tagVillager(v)),
+    hunter,
+    teleportHunterToPlayer: (gap = 3) => {
+      const p = character.root.position;
+      hunter.root.position.set(p.x + gap, p.y, p.z);
+      hunter.root.position.y = 0;
+    },
   };
 }
 
@@ -102,6 +118,23 @@ renderer.setAnimationLoop((time) => {
   npcs.update(dt, character.root.position);
   fish.update(dt);
   effects.update(dt);
+  if (hunter.active && game.state === 'PLAYING') {
+    const caught = hunter.update(dt, p, controller.velocity);
+    if (caught) game.hunterCaught();
+  }
+  if (post) {
+    const danger =
+      hunter.active && game.state === 'PLAYING'
+        ? 1 -
+          THREE.MathUtils.clamp(
+            (hunter.distanceTo(p) - GAME.hunter.vignetteFull) /
+              (GAME.hunter.vignetteStart - GAME.hunter.vignetteFull),
+            0,
+            1
+          )
+        : 0;
+    post.setDanger(danger);
+  }
   game.update(dt);
   if (post) post.render();
   else renderer.render(scene, camera);
