@@ -5,7 +5,9 @@ import { chromium } from 'playwright';
 const urlIdx = process.argv.indexOf('--url');
 const url = urlIdx >= 0 ? process.argv[urlIdx + 1] : 'http://localhost:5173';
 
-const browser = await chromium.launch({ args: ['--enable-gpu'] });
+// Headed = real GPU. Headless software rendering is 50x slower on skinned
+// meshes and would measure SwiftShader, not the game.
+const browser = await chromium.launch({ headless: false });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -17,27 +19,24 @@ await page.waitForTimeout(4000);
 await page.keyboard.down('Shift');
 await page.keyboard.down('w');
 
+// Count actual render-loop executions (debug.frames), not rAF callbacks —
+// rAF keeps firing at display rate even when the loop is the bottleneck.
 const stats = await page.evaluate(
   () =>
     new Promise((resolve) => {
-      const { renderer } = window.__lakewalk;
-      let frames = 0;
+      const { renderer, debug } = window.__lakewalk;
+      const f0 = debug.frames;
       const t0 = performance.now();
-      const tick = () => {
-        frames++;
-        if (performance.now() - t0 < 3000) requestAnimationFrame(tick);
-        else {
-          resolve({
-            fps: (frames / 3).toFixed(1),
-            drawCalls: renderer.info.render.calls,
-            triangles: renderer.info.render.triangles,
-            geometries: renderer.info.memory.geometries,
-            textures: renderer.info.memory.textures,
-            programs: renderer.info.programs.length,
-          });
-        }
-      };
-      requestAnimationFrame(tick);
+      setTimeout(() => {
+        resolve({
+          fps: ((debug.frames - f0) / ((performance.now() - t0) / 1000)).toFixed(1),
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          programs: renderer.info.programs.length,
+        });
+      }, 3000);
     })
 );
 await page.keyboard.up('w');

@@ -44,6 +44,25 @@ Running log of decisions and bugs, milestone by milestone. (Phase 1 = bottom hal
 - `scripts/fish-test.js` (headed): polls fish state, screenshots mid-arc (y>0.6) and during splash, asserts every observed spawn has ground < −0.6 (never on land). Passes clean.
 - Verification gotcha: a forced close-up jump dead ahead of the camera was hidden behind the player; offset jumps to the side for inspection shots.
 
+## P2 Milestone 5 — Hardening (2026-06-10)
+
+- **Perf (headed Chromium, M5, sprinting, 1280×720)**:
+  - Post ON: **120 fps (display-capped), 281 draw calls, 1.54M triangles**, 27 programs.
+  - `?nopost=1`: **115 fps, 134 draw calls, 771k triangles**.
+  - Phase 2 baseline before grass/NPCs/fish was 147 calls (post) / 65 (nopost). NPC skinned meshes and their shadow casters account for most of the growth. fps is the loop-execution count (`debug.frames`), not rAF.
+- Full regression suite re-run green: WASD/run/jump screenshots (lake boundary still stops at knee depth, jump captured mid-air), camera orbit + zoom, touch joystick drives movement + hint fades, NPC flee/calm cycle, fish arc/splash with underwater spawn assertions, `npm run build` clean.
+- **Fixed**: headed Chrome 404s `/favicon.ico` (headless never asks) — flagged by the harness's console-error gate. Inline SVG data-URI favicon.
+- Recurring HMR race documented: any Playwright run launched seconds after a source edit can log `TypeError: Failed to fetch` when Vite reloads mid-connection. Re-run before believing a failure that follows an edit.
+
+## Phase 2 screenshot gallery
+
+| | |
+| --- | --- |
+| ![Post pipeline](docs/screenshots/p2-postfx.png) *SSAO + bloom + THREE.Sky* | ![Meadow](docs/screenshots/p2-meadow.png) *64k wind-blown grass blades* |
+| ![Eye level](docs/screenshots/p2-grass-eye.png) *Meadow at eye level* | ![Flee](docs/screenshots/p2-flee.png) *Villager fleeing the player* |
+| ![Fish](docs/screenshots/p2-fish.png) *Fish mid-arc* | ![Splash](docs/screenshots/p2-splash.png) *Splash ring on entry* |
+| ![Jump](docs/screenshots/p2-jump.png) *Lake boundary + jump regression* | |
+
 ## Milestone 1 — Scaffold (2026-06-09)
 
 - Vite 8.0.16 + Three.js 0.184.0, vanilla JS modules, no framework.

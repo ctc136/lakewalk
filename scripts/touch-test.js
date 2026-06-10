@@ -2,7 +2,7 @@
 // character moves and the controls hint fades after first input.
 import { chromium } from 'playwright';
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ headless: false }); // real GPU for real movement
 const page = await browser.newPage({
   viewport: { width: 844, height: 390 },
   hasTouch: true,
