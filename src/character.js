@@ -1,0 +1,77 @@
+// Mixamo character: mesh + skeleton from the idle FBX, with walk/run/jump
+// clips pulled from sibling FBX files onto the same AnimationMixer.
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+const CHARACTER_FBX = '/models/Old Man Idle.fbx';
+const CLIP_FILES = {
+  walk: '/models/Walking.fbx',
+  run: '/models/Running.fbx',
+  jump: '/models/Jumping.fbx',
+};
+const TARGET_HEIGHT = 1.8; // Mixamo exports in centimeters; rescale to ~1.8 units
+
+// Freeze the hips' horizontal translation so locomotion clips play in place —
+// the controller owns world movement. Vertical bounce is kept.
+function stripRootMotion(clip) {
+  for (const track of clip.tracks) {
+    if (!track.name.endsWith('Hips.position')) continue;
+    const v = track.values;
+    const x0 = v[0];
+    const z0 = v[2];
+    for (let i = 0; i < v.length; i += 3) {
+      v[i] = x0;
+      v[i + 2] = z0;
+    }
+  }
+  return clip;
+}
+
+function fixMaterials(root) {
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    obj.castShadow = true;
+    obj.receiveShadow = false;
+    // Skinned bounds lag the pose; never let the mesh get culled mid-animation.
+    obj.frustumCulled = false;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    for (const m of mats) {
+      // Mixamo FBX phong materials come in glossy; matte them down.
+      if ('shininess' in m) m.shininess = 4;
+      if ('specular' in m && m.specular) m.specular.setScalar(0.05);
+      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+    }
+  });
+}
+
+export async function loadCharacter() {
+  const loader = new FBXLoader();
+
+  const base = await loader.loadAsync(encodeURI(CHARACTER_FBX));
+  const scale = TARGET_HEIGHT / new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y;
+  base.scale.setScalar(scale);
+  fixMaterials(base);
+
+  const mixer = new THREE.AnimationMixer(base);
+  const actions = {};
+
+  const idleClip = base.animations[0];
+  idleClip.name = 'idle';
+  actions.idle = mixer.clipAction(stripRootMotion(idleClip));
+
+  const entries = Object.entries(CLIP_FILES);
+  const loaded = await Promise.all(entries.map(([, url]) => loader.loadAsync(encodeURI(url))));
+  entries.forEach(([name], i) => {
+    const clip = loaded[i].animations[0];
+    clip.name = name;
+    actions[name] = mixer.clipAction(stripRootMotion(clip));
+  });
+
+  // Container so controller code can move/rotate the character without
+  // touching the scaled FBX root.
+  const root = new THREE.Group();
+  root.name = 'character';
+  root.add(base);
+
+  return { root, mixer, actions };
+}

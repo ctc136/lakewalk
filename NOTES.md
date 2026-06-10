@@ -10,3 +10,22 @@ Running log of decisions and bugs, milestone by milestone.
 - `renderer.setAnimationLoop` instead of `requestAnimationFrame` (plays nicer with potential XR and tab visibility).
 - Pixel ratio capped at 2 to keep retina fill-rate sane.
 - Screenshot check: grid + rotating cube render, no console errors. `npm run build` clean.
+
+## Milestone 2 — World (2026-06-09)
+
+- **Analytic terrain over raycasting**: `terrainHeight(x, z)` in `src/world.js` is a pure function (radial bowl profile + deterministic FBM value noise in `src/noise.js`). The mesh is displaced from it, and the character controller / prop scatter / camera anti-clip will sample it directly — no raycasts needed, always exact.
+- Low-poly look: non-indexed geometry, `flatShading`, per-face vertex colors chosen by height + slope (lakebed → sand → grass → rock → snow).
+- Water: `MeshStandardMaterial` patched via `onBeforeCompile` — vertex waves + fragment-stage normal wobble with a shared `uTime` uniform. (Already animated; milestone 6 only needs tuning.)
+- Sky: gradient shader dome (BackSide sphere, `fog: false`) with a sun disc + halo baked into the fragment shader, matched to the directional light position.
+- **Bug fixed**: water showed strong diagonal banding — the fragment normal wobble used two pure sine frequencies. Mixed in phase-modulated third frequencies and cut amplitude 0.18 → 0.08.
+- **Tuning**: first screenshot from a high camera looked like a green crater; re-shot from eye height (+2.2) which is the real player view. Added 0.8-amplitude fine FBM detail outside the lake so near terrain shows facets.
+
+## Milestone 3 — Character (2026-06-09)
+
+- `src/character.js`: loads `Old Man Idle.fbx` (mesh + skeleton + idle clip), then Walking/Running/Jumping FBX in parallel, taking `animations[0]` from each, renamed to walk/run/jump, all on one `AnimationMixer`.
+- Scale fixed by measuring the loaded bounding box and scaling to exactly 1.8 units tall (more robust than hardcoding 0.01).
+- Root motion stripped proactively: hips `position` tracks frozen to frame-0 X/Z (Y bounce kept) so all clips play in place; the controller will own world movement.
+- Material fixes: phong shininess 4, specular ~0.05 (Mixamo default is glossy), `map.colorSpace = SRGBColorSpace`, `frustumCulled = false` on skinned meshes (skinned bounds don't track the pose; mesh can vanish at screen edges otherwise).
+- Character wrapped in a `Group` so controller transforms never fight the FBX root's 0.01 scale.
+- Flaky verification note: one screenshot run logged `TypeError: Failed to fetch` — page loaded while Vite was mid-HMR from a just-saved edit. Not reproducible on re-run; harness counts console errors, so re-run before trusting a failure right after an edit.
+- Screenshot check: character at human scale on the shore, idle pose (no T-pose), shadow cast, skin/clothing textures present, not dark or shiny.
