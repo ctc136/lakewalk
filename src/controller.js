@@ -2,7 +2,7 @@
 // following, jump physics, lake boundary, and the animation state machine.
 import * as THREE from 'three';
 import { terrainHeight, WATER_LEVEL } from './world.js';
-import { getMoveVector, isRunning, consumeJump } from './input.js';
+import { getMoveVector, isRunning, consumeJump, consumeAttack } from './input.js';
 import { GAME } from './config.js';
 
 const WALK_SPEED = 2.1;
@@ -36,6 +36,14 @@ export class CharacterController {
     this.stamina = 1;
     this.exhausted = false;
     this._regenWait = 0;
+    // Attack: cooldown gate + animation lock; attackFired is true for the
+    // single frame the swing starts (game.js does the cone check on it).
+    this.attackCooldown = 0;
+    this.attackLock = 0;
+    this.attackFired = false;
+    if (this.actions.attack) {
+      this.actions.attack.setLoop(THREE.LoopOnce);
+    }
 
     this.actions.jump.setLoop(THREE.LoopOnce);
     this.actions.jump.clampWhenFinished = true;
@@ -68,8 +76,22 @@ export class CharacterController {
 
   update(dt, camera) {
     const move = this.enabled ? getMoveVector() : { x: 0, y: 0 };
-    if (!this.enabled) consumeJump(); // drain queued jumps while screens are up
+    if (!this.enabled) {
+      consumeJump(); // drain queued inputs while screens are up
+      consumeAttack();
+    }
     const hasInput = move.x !== 0 || move.y !== 0;
+
+    // Attack trigger: gated by cooldown, not while airborne.
+    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    this.attackLock = Math.max(0, this.attackLock - dt);
+    this.attackFired = false;
+    if (this.enabled && consumeAttack() && this.attackCooldown === 0 && this.grounded) {
+      this.attackCooldown = GAME.attackCooldown;
+      const clipDur = this.actions.attack ? this.actions.attack.getClip().duration : 0.8;
+      this.attackLock = Math.min(0.9, clipDur);
+      this.attackFired = true;
+    }
 
     // Stamina: drain while actually sprinting, regen (after a beat) otherwise.
     const wantsRun = isRunning() && hasInput;
@@ -100,7 +122,8 @@ export class CharacterController {
 
     // Speed eases toward target; direction changes are instant but heading
     // (visual rotation) is damped, which reads as natural turning.
-    const targetSpeed = hasInput ? (running ? RUN_SPEED : WALK_SPEED) : 0;
+    let targetSpeed = hasInput ? (running ? RUN_SPEED : WALK_SPEED) : 0;
+    if (this.attackLock > 0) targetSpeed = Math.min(targetSpeed, WALK_SPEED * 0.4); // plant feet to swing
     const rate = ACCEL * dt;
     this.speed += THREE.MathUtils.clamp(targetSpeed - this.speed, -rate * 2, rate);
     if (this.speed < 0.01) this.speed = 0;
@@ -161,8 +184,10 @@ export class CharacterController {
       }
     }
 
-    // Animation state selection.
-    if (!this.grounded) {
+    // Animation state selection. The attack lock owns the rig while active.
+    if (this.attackLock > 0 && this.grounded) {
+      this._fadeTo('attack');
+    } else if (!this.grounded) {
       this._fadeTo('jump');
     } else if (this.speed > 0.15) {
       const name = running && this.speed > WALK_SPEED + 0.3 ? 'run' : 'walk';

@@ -3,11 +3,12 @@
 
 const keys = new Set();
 let jumpQueued = false;
+let attackQueued = false;
 let firstInputFired = false;
 const firstInputListeners = [];
 
 // Virtual joystick contribution (set by the touch UI in src/hud.js).
-export const touchState = { x: 0, y: 0, active: false, run: false, jump: false };
+export const touchState = { x: 0, y: 0, active: false, run: false, jump: false, attack: false };
 
 function fireFirstInput() {
   if (firstInputFired) return;
@@ -25,6 +26,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   if (e.code === 'Space') jumpQueued = true;
+  if (e.code === 'KeyF') attackQueued = true;
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
     fireFirstInput();
   }
@@ -67,4 +69,11 @@ export function consumeJump() {
   jumpQueued = false;
   touchState.jump = false;
   return j;
+}
+
+export function consumeAttack() {
+  const a = attackQueued || touchState.attack;
+  attackQueued = false;
+  touchState.attack = false;
+  return a;
 }

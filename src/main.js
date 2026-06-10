@@ -10,6 +10,7 @@ import { GrassField } from './grass.js';
 import { createVillagers } from './npc.js';
 import { FishSystem } from './fish.js';
 import { Game } from './game.js';
+import { Effects } from './effects.js';
 import { POST } from './config.js';
 
 const container = document.querySelector('#app');
@@ -57,7 +58,8 @@ const params = new URLSearchParams(location.search);
 const usePost = POST.enabled && params.get('nopost') !== '1';
 const post = usePost ? createPostPipeline(renderer, scene, camera) : null;
 
-const game = new Game({ controller, npcs, spawn: SPAWN });
+const effects = new Effects(scene);
+const game = new Game({ controller, npcs, spawn: SPAWN, effects });
 
 // Perf probe for the verification harness (negligible cost; ships fine).
 window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, fish, game, debug: {} };
@@ -69,6 +71,8 @@ if (params.get('test') === '1') {
     begin: () => game.begin(),
     restart: () => game.restart(),
     villagers: npcs.villagers,
+    tag: (i) => game.tagVillager(npcs.villagers[i]),
+    tagAll: () => npcs.villagers.forEach((v) => game.tagVillager(v)),
   };
 }
 
@@ -97,6 +101,7 @@ renderer.setAnimationLoop((time) => {
   grass.update(dt, character.root.position);
   npcs.update(dt, character.root.position);
   fish.update(dt);
+  effects.update(dt);
   game.update(dt);
   if (post) post.render();
   else renderer.render(scene, camera);

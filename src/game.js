@@ -105,15 +105,17 @@ function div(className, html, parent = document.body) {
 }
 
 export class Game {
-  constructor({ controller, npcs, spawn }) {
+  constructor({ controller, npcs, spawn, effects }) {
     this.controller = controller;
     this.npcs = npcs;
     this.spawn = spawn;
+    this.effects = effects;
     this.state = 'START';
     this.elapsed = 0;
     this.tagged = 0;
     this.hunter = null; // set by main.js in milestone 3
     this.onRestart = []; // extra reset hooks (hunter, effects)
+    this.onFirstTag = []; // hunter spawn trigger
 
     const style = document.createElement('style');
     style.textContent = CSS;
@@ -219,6 +221,7 @@ export class Game {
 
   // Full world reset, no page reload.
   restart() {
+    this.effects.reset();
     this.npcs.respawnAll();
     this.controller.reset(this.spawn);
     this.elapsed = 0;
@@ -232,9 +235,38 @@ export class Game {
     this._syncCounter();
   }
 
+  // Cone check in front of the player on the frame an attack starts.
+  _attackCheck() {
+    if (!this.controller.attackFired) return;
+    const p = this.controller.root.position;
+    const fwdX = Math.sin(this.controller.heading);
+    const fwdZ = Math.cos(this.controller.heading);
+    const cosHalf = Math.cos(((GAME.attackArcDeg / 2) * Math.PI) / 180);
+    for (const v of this.npcs.villagers) {
+      if (!v.alive) continue;
+      const dx = v.root.position.x - p.x;
+      const dz = v.root.position.z - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d > GAME.attackRange) continue;
+      if ((dx * fwdX + dz * fwdZ) / (d || 1e-6) < cosHalf) continue;
+      this.tagVillager(v);
+    }
+  }
+
+  tagVillager(v) {
+    if (!v.alive || this.state !== 'PLAYING') return;
+    v.alive = false; // AI stops; bonk owns the visuals from here
+    this.tagged++;
+    this.effects.poof(v.root.position);
+    this.effects.bonk(v.root);
+    this.counterPop();
+    if (this.tagged === 1) for (const fn of this.onFirstTag) fn();
+  }
+
   update(dt) {
     if (this.state !== 'PLAYING') return;
     this.elapsed += dt;
+    this._attackCheck();
     this.timerEl.textContent = this._fmtTime(this.elapsed);
     const s = this.controller.stamina;
     this.staminaFill.style.width = `${(s * 100).toFixed(1)}%`;

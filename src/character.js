@@ -8,6 +8,9 @@ const CLIP_FILES = {
   walk: '/models/Walking.fbx',
   run: '/models/Running.fbx',
   jump: '/models/Jumping.fbx',
+  // Mixamo clips share bone names across rigs, so the npc-1 attack binds
+  // to the player skeleton too.
+  attack: '/models/npc-1/Attack.fbx',
 };
 const TARGET_HEIGHT = 1.8; // Mixamo exports in centimeters; rescale to ~1.8 units
 

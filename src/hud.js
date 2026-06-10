@@ -50,6 +50,24 @@ const CSS = /* css */ `
   background: rgba(235, 244, 250, 0.55);
   transform: translate(-50%, -50%);
 }
+.attack-btn {
+  position: fixed;
+  right: 120px;
+  bottom: 30px;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(120, 30, 30, 0.45);
+  border: 2px solid rgba(255, 200, 200, 0.55);
+  color: #ffe8e8;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .jump-btn {
   position: fixed;
   right: 32px;
@@ -153,6 +171,16 @@ function createTouchControls() {
   document.body.appendChild(jump);
   jump.addEventListener('pointerdown', (e) => {
     touchState.jump = true;
+    notifyTouchInput();
+    e.stopPropagation();
+  });
+
+  const attack = document.createElement('button');
+  attack.className = 'attack-btn joystick';
+  attack.textContent = 'ATTACK';
+  document.body.appendChild(attack);
+  attack.addEventListener('pointerdown', (e) => {
+    touchState.attack = true;
     notifyTouchInput();
     e.stopPropagation();
   });

@@ -1,5 +1,20 @@
 # Lakewalk — Build Notes
 
+## P3 Milestone 1 — Game states + HUD (2026-06-10)
+
+- `src/game.js`: START → PLAYING → WIN/GAMEOVER state machine with DOM overlay screens matching the HUD aesthetic; Enter/tap advances. Restart fully resets without reload: villagers respawned (fresh random seed), controller repositioned + stamina refilled, timers zeroed, `onRestart` hooks for later systems (hunter, effects).
+- Stamina in the controller (config `GAME.stamina`): drain 0.2/s while sprinting, regen 0.12/s after a 0.7s pause, exhausted-until-0.25 hysteresis so the bar can't flutter at zero. HUD: stamina bar (amber when low), villager counter with pop animation, mm:ss timer.
+- `controller.enabled` gates input on screens (queued jumps/attacks are drained while disabled so they can't fire on resume).
+- `?test=1` exposes `window.__test` (begin/restart/tag hooks) for scripted game-loop tests.
+- `scripts/game-test.js` (headed): START gate holds (W does nothing), stamina drains during sprint (1 → 0.57 in 3s), killing all villagers fires WIN, restart restores 5 villagers/stamina/timer/spawn. Passes.
+
+## P3 Milestone 2 — Player attack (2026-06-10)
+
+- F key (+ touch ATTACK button) → attack with 1s cooldown, 0.9s animation lock (movement clamped to a shuffle so the swing plants), cone check 2.5u / 120° on the trigger frame tags every villager inside.
+- **Cross-rig clip reuse**: the player has no attack animation of its own; `npc-1/Attack.fbx` binds onto the old-man skeleton because Mixamo bone names are standardized. Only npc-1's extra accessory bones (`RightRope1-3`) fail to bind — harmless skipped tracks. Verified by bone-pose delta (0.81 on RightArm mid-swing) + screenshot.
+- `src/effects.js`: pooled cartoon poofs (12 instanced spheres per puff, expand + fade 0.65s, 3-deep pool) and the comic bonk (squash flat 40%, then shrink to nothing over 0.45s, then hide). `effects.reset()` runs on restart so an in-flight bonk can't strand a half-squashed villager.
+- `scripts/attack-test.js` (headed): tag decrements counter (🧑×5 → ×4) and despawns after the bonk; double-press inside cooldown doesn't double-fire; a villager directly behind the player is not tagged. Passes.
+
 Running log of decisions and bugs, milestone by milestone. (Phase 1 = bottom half; Phase 2 starts at "P2".)
 
 ## P2 Milestone 1 — Render pipeline (2026-06-10)
