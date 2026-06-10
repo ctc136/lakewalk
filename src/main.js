@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createWorld, terrainHeight } from './world.js';
 import { loadCharacter } from './character.js';
+import { CharacterController } from './controller.js';
 
 const container = document.querySelector('#app');
 
@@ -21,11 +22,11 @@ const world = createWorld(scene);
 const SPAWN = new THREE.Vector3(0, 0, 30);
 SPAWN.y = terrainHeight(SPAWN.x, SPAWN.z);
 
-const { root: character, mixer, actions } = await loadCharacter();
-character.position.copy(SPAWN);
-character.rotation.y = Math.PI; // face the lake
-scene.add(character);
-actions.idle.play();
+const character = await loadCharacter();
+character.root.position.copy(SPAWN);
+character.root.rotation.y = Math.PI; // face the lake
+scene.add(character.root);
+const controller = new CharacterController(character);
 
 // Temporary fixed view of the character until the chase camera lands (M5).
 camera.position.set(SPAWN.x + 3, SPAWN.y + 2.2, SPAWN.z + 4.5);
@@ -40,7 +41,7 @@ window.addEventListener('resize', () => {
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
-  mixer.update(dt);
+  controller.update(dt, camera);
   world.water.userData.timeUniform.value += dt;
   renderer.render(scene, camera);
 });

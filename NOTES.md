@@ -29,3 +29,13 @@ Running log of decisions and bugs, milestone by milestone.
 - Character wrapped in a `Group` so controller transforms never fight the FBX root's 0.01 scale.
 - Flaky verification note: one screenshot run logged `TypeError: Failed to fetch` — page loaded while Vite was mid-HMR from a just-saved edit. Not reproducible on re-run; harness counts console errors, so re-run before trusting a failure right after an edit.
 - Screenshot check: character at human scale on the shore, idle pose (no T-pose), shadow cast, skin/clothing textures present, not dark or shiny.
+
+## Milestone 4 — Movement (2026-06-09)
+
+- `src/input.js`: key-state set keyed by `e.code`, queued jump (consumed once), `blur` listener clears keys (classic stuck-key bug), `touchState` object ready for the M6 joystick to feed the same paths, and an `onFirstInput` hook for the HUD fade.
+- `src/controller.js`: camera-relative move vector (camera forward projected to XZ, right = fwd × up), eased speed (walk 2.1, run 5.4 m/s), damped heading turn (11 rad/s) so direction changes read as turns rather than snaps.
+- Terrain following is just `pos.y = terrainHeight(x, z)` when grounded; jump is simple ballistic integration (v0 7.2, g 22) with landing when y returns to ground and vy ≤ 0.
+- State machine: idle/walk/run/jump with 0.2s `crossFadeTo`; jump is `LoopOnce` + `clampWhenFinished`; airborne forces jump state, landing crossfades back via normal selection.
+- Anti foot-slide: walk/run `timeScale = speed / clipNaturalSpeed` (1.6 and 4.2 m/s, eyeballed), clamped 0.6–1.8.
+- Lake boundary implemented here (was scheduled for M6, but the controller owns position): if ground under the new position is deeper than 0.45 below water level, revert XZ and nudge outward. World edge clamp at r=135.
+- Verified via held-key screenshots: W walks toward lake (camera-relative), Shift+W runs to the shore and is stopped at wading depth by the boundary, Space captured mid-air at 400ms.
