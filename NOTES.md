@@ -24,6 +24,17 @@ Running log of decisions and bugs, milestone by milestone. (Phase 1 = bottom hal
 - `frustumCulled = false` on the grass mesh (the window follows the player; instanced bounds wouldn't track it anyway).
 - Perf while sprinting (max recycling + full upload): **149 draw calls, 681k triangles, 120 fps headless** — grass costs ~2 draw calls and ~384k tris across the two scene passes.
 
+## P2 Milestone 3 — NPCs (2026-06-10)
+
+- `src/character.js` refactored: generic `loadRig(meshUrl, clipUrls, height)`; the player and both NPC rigs share it. `src/npc.js`: 5 villagers alternating two rigs, cloned with `SkeletonUtils.clone` (plain `.clone()` breaks skinned meshes), one mixer per clone, mixers started at random offsets so villagers don't animate in sync.
+- Behavior: WANDER (waypoint on the meadow ring 26–60m from center) → IDLE 2–6s → repeat; FLEE when player < 12m, run directly away until > 25m. Damped heading (8 rad/s) so no spinning/jitter; water steps beyond ankle depth (0.12) are rejected — wanderers abandon the waypoint, fleers slide along the shore (±72° fallback). Radius-based tree avoidance with a 1.4m look-ahead.
+- Tree positions for avoidance come from `createDressing` (scatter now records placements).
+- **Big harness discovery**: the whole Phase 2 render loop runs at **~2 fps in headless Chromium** (SwiftShader software-renders ~215k skinned NPC triangles). The player crawled at 0.25 m/s in tests, so the flee never triggered. Worse, the old perf numbers were bogus: the probe counted its own rAF callbacks (120/s) instead of render-loop executions. Fixes: `debug.frames` counter in the loop is now the FPS source of truth, and all input-over-time tests run **headed** (`chromium.launch({ headless: false })` — real Metal GPU, 120 fps). Headless is fine for static screenshots only.
+- (While chasing that: replaced `THREE.Timer` with timestamp math from `setAnimationLoop` — Timer wasn't the culprit, but the timestamp approach has fewer moving parts and Clock is deprecated anyway.)
+- `scripts/npc-test.js`: drives the player at the nearest villager with shoreline-tangent steering (straight-line chase stalls on the lake boundary — the first naive version sprinted into the water forever). Asserts FLEE < 12m with run anim, calm-down > 25m, no NaN positions. Passes: trigger at 11.4m, calm-down confirmed.
+- Villager close-ups initially looked black — material dump showed all textures loaded fine (sRGB, 1–4K); they were just standing in tree shadow, backlit. Not a bug.
+- Sky away from the sun read dark slate at exposure 0.75; retuned (turbidity 4.5, rayleigh 1.2, exposure 0.88) — blue in all directions now.
+
 ## Milestone 1 — Scaffold (2026-06-09)
 
 - Vite 8.0.16 + Three.js 0.184.0, vanilla JS modules, no framework.

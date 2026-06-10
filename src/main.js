@@ -7,6 +7,7 @@ import { createDressing } from './dressing.js';
 import { createHUD } from './hud.js';
 import { createPostPipeline } from './postfx.js';
 import { GrassField } from './grass.js';
+import { createVillagers } from './npc.js';
 import { POST } from './config.js';
 
 const container = document.querySelector('#app');
@@ -24,13 +25,16 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
 
 const world = createWorld(scene);
-createDressing(scene);
+const dressing = createDressing(scene);
 createHUD();
 
 const SPAWN = new THREE.Vector3(0, 0, 30);
 SPAWN.y = terrainHeight(SPAWN.x, SPAWN.z);
 
-const character = await loadCharacter();
+const [character, npcs] = await Promise.all([
+  loadCharacter(),
+  createVillagers(scene, dressing.treePositions),
+]);
 character.root.position.copy(SPAWN);
 character.root.rotation.y = Math.PI; // face the lake
 scene.add(character.root);
@@ -50,17 +54,23 @@ const usePost = POST.enabled && new URLSearchParams(location.search).get('nopost
 const post = usePost ? createPostPipeline(renderer, scene, camera) : null;
 
 // Perf probe for the verification harness (negligible cost; ships fine).
-window.__lakewalk = { renderer, scene, post };
+window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, debug: {} };
 
 // With the composer, every pass is its own renderer.render() and info would
 // reset per pass; reset manually once per frame so stats cover the frame.
 renderer.info.autoReset = false;
 
-const timer = new THREE.Timer(); // THREE.Clock is deprecated in r184
-renderer.setAnimationLoop(() => {
+// dt from the animation-loop timestamp (THREE.Clock is deprecated in r184,
+// and THREE.Timer fed near-zero deltas under this render loop).
+let lastTime = 0;
+renderer.setAnimationLoop((time) => {
   renderer.info.reset();
-  timer.update();
-  const dt = Math.min(timer.getDelta(), 0.05);
+  const dt = Math.min((time - lastTime) / 1000, 0.05) || 0;
+  lastTime = time;
+  const dbg = window.__lakewalk.debug;
+  dbg.frames = (dbg.frames || 0) + 1;
+  dbg.dtSum = (dbg.dtSum || 0) + dt;
+  dbg.lastDt = dt;
   controller.update(dt, camera);
   cameraRig.update(dt);
   // Keep the shadow frustum centered on the player so shadows never run out.
@@ -69,6 +79,7 @@ renderer.setAnimationLoop(() => {
   world.sun.target.position.copy(p);
   world.water.userData.timeUniform.value += dt;
   grass.update(dt, character.root.position);
+  npcs.update(dt, character.root.position);
   if (post) post.render();
   else renderer.render(scene, camera);
 });

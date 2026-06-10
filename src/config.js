@@ -13,12 +13,12 @@ export const POST = {
     radius: 0.6,
     threshold: 0.85,
   },
-  exposure: 0.75, // ACES exposure with the physical Sky (brighter than old dome)
+  exposure: 0.88, // ACES exposure with the physical Sky (brighter than old dome)
 };
 
 export const SKY = {
-  turbidity: 5.5,
-  rayleigh: 1.6,
+  turbidity: 4.5,
+  rayleigh: 1.2,
   mieCoefficient: 0.004,
   mieDirectionalG: 0.85,
 };

@@ -44,28 +44,39 @@ function fixMaterials(root) {
   });
 }
 
-export async function loadCharacter() {
+// Generic Mixamo rig loader: mesh + skeleton + first clip from meshUrl,
+// extra clips (renamed) from sibling FBX files. Returns the scaled base and
+// the clip list — callers build mixers/actions (NPCs clone the base first).
+export async function loadRig(meshUrl, clipUrls, targetHeight) {
   const loader = new FBXLoader();
-
-  const base = await loader.loadAsync(encodeURI(CHARACTER_FBX));
-  const scale = TARGET_HEIGHT / new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y;
+  const base = await loader.loadAsync(encodeURI(meshUrl));
+  const scale = targetHeight / new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y;
   base.scale.setScalar(scale);
   fixMaterials(base);
 
-  const mixer = new THREE.AnimationMixer(base);
-  const actions = {};
-
   const idleClip = base.animations[0];
   idleClip.name = 'idle';
-  actions.idle = mixer.clipAction(stripRootMotion(idleClip));
+  const clips = { idle: stripRootMotion(idleClip) };
 
-  const entries = Object.entries(CLIP_FILES);
+  const entries = Object.entries(clipUrls);
   const loaded = await Promise.all(entries.map(([, url]) => loader.loadAsync(encodeURI(url))));
   entries.forEach(([name], i) => {
     const clip = loaded[i].animations[0];
     clip.name = name;
-    actions[name] = mixer.clipAction(stripRootMotion(clip));
+    clips[name] = stripRootMotion(clip);
   });
+
+  return { base, clips };
+}
+
+export async function loadCharacter() {
+  const { base, clips } = await loadRig(CHARACTER_FBX, CLIP_FILES, TARGET_HEIGHT);
+
+  const mixer = new THREE.AnimationMixer(base);
+  const actions = {};
+  for (const [name, clip] of Object.entries(clips)) {
+    actions[name] = mixer.clipAction(clip);
+  }
 
   // Container so controller code can move/rotate the character without
   // touching the scaled FBX root.

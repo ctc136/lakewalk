@@ -15,7 +15,9 @@ const keySpec = get('--keys', null);
 
 mkdirSync('shots', { recursive: true });
 
-const browser = await chromium.launch();
+// --headed uses the real GPU: required when simulating input over time,
+// because headless software rendering runs the loop at ~2fps.
+const browser = await chromium.launch({ headless: !args.includes('--headed') });
 const touch = args.includes('--touch');
 const page = await browser.newPage({
   viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 },

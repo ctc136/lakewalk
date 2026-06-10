@@ -47,7 +47,7 @@ function rockGeometry() {
   return geo;
 }
 
-function scatter(mesh, count, rng, accept, placeScale) {
+function scatter(mesh, count, rng, accept, placeScale, positionsOut) {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
@@ -69,6 +69,7 @@ function scatter(mesh, count, rng, accept, placeScale) {
     // Subtle per-instance tint variation.
     col.setHSL(0, 0, 0.92 + rng() * 0.16);
     mesh.setColorAt(placed, col);
+    if (positionsOut) positionsOut.push({ x, z, r: s * 0.45 });
     placed++;
   }
   mesh.count = placed;
@@ -89,6 +90,7 @@ export function createDressing(scene) {
   trees.receiveShadow = false;
   trees.name = 'trees';
   const treeRng = mulberry32(1337);
+  const treePositions = [];
   scatter(
     trees,
     TREE_COUNT,
@@ -99,7 +101,8 @@ export function createDressing(scene) {
       // Forest clumping: FBM density mask keeps clearings open.
       return rng() < 0.35 + 0.65 * Math.max(0, fbm(x * 0.03 + 51, z * 0.03 - 12, 3));
     },
-    (rng) => 0.8 + rng() * 0.7
+    (rng) => 0.8 + rng() * 0.7,
+    treePositions
   );
   scene.add(trees);
 
@@ -116,5 +119,5 @@ export function createDressing(scene) {
   );
   scene.add(rocks);
 
-  return { trees, rocks };
+  return { trees, rocks, treePositions };
 }
