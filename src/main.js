@@ -3,6 +3,8 @@ import { createWorld, terrainHeight } from './world.js';
 import { loadCharacter } from './character.js';
 import { CharacterController } from './controller.js';
 import { ThirdPersonCamera } from './camera.js';
+import { createDressing } from './dressing.js';
+import { createHUD } from './hud.js';
 
 const container = document.querySelector('#app');
 
@@ -19,6 +21,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
 
 const world = createWorld(scene);
+createDressing(scene);
+createHUD();
 
 const SPAWN = new THREE.Vector3(0, 0, 30);
 SPAWN.y = terrainHeight(SPAWN.x, SPAWN.z);
@@ -42,6 +46,10 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   controller.update(dt, camera);
   cameraRig.update(dt);
+  // Keep the shadow frustum centered on the player so shadows never run out.
+  const p = character.root.position;
+  world.sun.position.set(p.x + 60, p.y + 55, p.z + 35);
+  world.sun.target.position.copy(p);
   world.water.userData.timeUniform.value += dt;
   renderer.render(scene, camera);
 });

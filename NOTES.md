@@ -48,3 +48,12 @@ Running log of decisions and bugs, milestone by milestone.
 - **Bug fixed**: initial yaw was π, which spawned the camera between the character and the lake, framing empty hills. Flipped to 0 so the opening shot looks across the lake at the rim.
 - Extended `scripts/shoot.js` with `--drag dx,dy` and `--scroll dy`.
 - Verified: follow during walk, 350px drag orbits ~100°, scroll -600 zooms to ~3.3m, pitch floored at -0.15 keeps the camera above terrain (no underground view).
+
+## Milestone 6 — Dressing (2026-06-09)
+
+- `src/dressing.js`: 600 pines + 48 rocks as two `InstancedMesh`es (merged geometry per type, vertex colors) → 2 draw calls for all props. Seeded mulberry32 PRNG so placement is identical every load.
+- Placement rules: annulus 24–130m from center, trees only on grass (0.7 < y < 21, slope < 0.45) with an FBM density mask for natural clumping/clearings; per-instance scale, rotation, and slight brightness tint via `instanceColor`.
+- `src/hud.js`: DOM overlay injected from JS — controls hint (touch vs desktop wording chosen by `(pointer: coarse)`/`maxTouchPoints`) that fades 1.8s after first input; Mixamo attribution bottom-right; on touch, a pointer-event joystick (push >85% = run) + JUMP button that feed `touchState` in input.js.
+- Sun + shadow camera now follow the player each frame so shadows work across the whole 135m playable radius (frustum is only ±55).
+- Water animation was already in (M2); left as-is.
+- Verified: desktop screenshot shows forested bowl, hint, attribution; touch context (Playwright `hasTouch`) shows joystick/JUMP; functional drag of the joystick moves the character and hint fades to opacity 0. No tree/character collision — accepted scope cut for a walking demo, noted in README.

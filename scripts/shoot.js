@@ -16,7 +16,12 @@ const keySpec = get('--keys', null);
 mkdirSync('shots', { recursive: true });
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const touch = args.includes('--touch');
+const page = await browser.newPage({
+  viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 },
+  hasTouch: touch,
+  isMobile: touch,
+});
 
 const errors = [];
 page.on('console', (msg) => {
