@@ -5,6 +5,8 @@ import { CharacterController } from './controller.js';
 import { ThirdPersonCamera } from './camera.js';
 import { createDressing } from './dressing.js';
 import { createHUD } from './hud.js';
+import { createPostPipeline } from './postfx.js';
+import { POST } from './config.js';
 
 const container = document.querySelector('#app');
 
@@ -12,9 +14,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap; // PCFSoft removed in r184; soften via shadow.radius
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = POST.exposure;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -39,14 +41,24 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (post) post.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Perf probe for the verification harness (negligible cost; ships fine).
-window.__lakewalk = { renderer, scene };
+const usePost = POST.enabled && new URLSearchParams(location.search).get('nopost') !== '1';
+const post = usePost ? createPostPipeline(renderer, scene, camera) : null;
 
-const clock = new THREE.Clock();
+// Perf probe for the verification harness (negligible cost; ships fine).
+window.__lakewalk = { renderer, scene, post };
+
+// With the composer, every pass is its own renderer.render() and info would
+// reset per pass; reset manually once per frame so stats cover the frame.
+renderer.info.autoReset = false;
+
+const timer = new THREE.Timer(); // THREE.Clock is deprecated in r184
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  renderer.info.reset();
+  timer.update();
+  const dt = Math.min(timer.getDelta(), 0.05);
   controller.update(dt, camera);
   cameraRig.update(dt);
   // Keep the shadow frustum centered on the player so shadows never run out.
@@ -54,5 +66,6 @@ renderer.setAnimationLoop(() => {
   world.sun.position.set(p.x + 60, p.y + 55, p.z + 35);
   world.sun.target.position.copy(p);
   world.water.userData.timeUniform.value += dt;
-  renderer.render(scene, camera);
+  if (post) post.render();
+  else renderer.render(scene, camera);
 });

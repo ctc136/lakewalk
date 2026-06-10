@@ -1,7 +1,9 @@
 // The alpine bowl: procedural low-poly terrain with a lake at the center,
 // gradient sky dome, fog, and a sun/sky light rig with soft shadows.
 import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
 import { fbm } from './noise.js';
+import { SKY } from './config.js';
 
 export const WORLD_RADIUS = 150;
 export const WATER_LEVEL = 0;
@@ -164,45 +166,21 @@ export function createWater() {
   return mesh;
 }
 
+// Sun direction shared by the directional light offset (60, 55, 35) and the
+// physical sky, so the sky's sun disc sits where the light comes from.
+export const SUN_DIR = new THREE.Vector3(60, 55, 35).normalize();
+
 export function createSky() {
-  const geo = new THREE.SphereGeometry(450, 24, 12);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      topColor: { value: new THREE.Color(0x3d6fb8) },
-      midColor: { value: new THREE.Color(0x8db4d9) },
-      bottomColor: { value: new THREE.Color(0xd7e4ec) },
-      sunDir: { value: new THREE.Vector3(0.5, 0.45, 0.3).normalize() },
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 topColor;
-      uniform vec3 midColor;
-      uniform vec3 bottomColor;
-      uniform vec3 sunDir;
-      varying vec3 vDir;
-      void main() {
-        float h = clamp(vDir.y, 0.0, 1.0);
-        vec3 col = mix(bottomColor, midColor, smoothstep(0.0, 0.18, h));
-        col = mix(col, topColor, smoothstep(0.15, 0.65, h));
-        float sun = pow(max(dot(normalize(vDir), sunDir), 0.0), 350.0);
-        float halo = pow(max(dot(normalize(vDir), sunDir), 0.0), 12.0);
-        col += vec3(1.0, 0.95, 0.8) * sun * 1.2 + vec3(1.0, 0.9, 0.7) * halo * 0.18;
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'sky';
-  return mesh;
+  const sky = new Sky();
+  sky.scale.setScalar(900); // must stay inside the camera far plane (1000)
+  const u = sky.material.uniforms;
+  u.turbidity.value = SKY.turbidity;
+  u.rayleigh.value = SKY.rayleigh;
+  u.mieCoefficient.value = SKY.mieCoefficient;
+  u.mieDirectionalG.value = SKY.mieDirectionalG;
+  u.sunPosition.value.copy(SUN_DIR);
+  sky.name = 'sky';
+  return sky;
 }
 
 export function createLights() {
@@ -222,6 +200,7 @@ export function createLights() {
   sun.shadow.camera.bottom = -55;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 4; // PCF blur — replaces removed PCFSoftShadowMap
   group.add(sun);
   group.add(sun.target);
   group.userData.sun = sun;

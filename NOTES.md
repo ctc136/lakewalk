@@ -1,6 +1,17 @@
 # Lakewalk — Build Notes
 
-Running log of decisions and bugs, milestone by milestone.
+Running log of decisions and bugs, milestone by milestone. (Phase 1 = bottom half; Phase 2 starts at "P2".)
+
+## P2 Milestone 1 — Render pipeline (2026-06-10)
+
+- `src/postfx.js`: EffectComposer = RenderPass → SSAOPass → UnrealBloomPass → OutputPass (tone mapping + sRGB happen in OutputPass). `?nopost=1` skips the composer entirely and falls back to direct `renderer.render`.
+- **Bug fixed (black screen)**: in three r184, `SSAOPass` no longer renders the beauty pass — it only multiply-blends AO onto the read buffer, so without a `RenderPass` in front the frame is black. The doc comment inside SSAOPass.js still shows the old single-pass usage; trust the source, not the comment.
+- **Bug fixed (invisible AO)**: SSAO `minDistance`/`maxDistance` are normalized against camera far (1000 here). The example defaults assume far≈100, so they translated to a 0.8m minimum occluder delta. Rescaled to 4cm–6m; verified by rendering the raw AO buffer (`ssao.output = OUTPUT.Blur`) and a close-up A/B vs `?nopost=1` (contact darkening at the character's feet).
+- Replaced the custom gradient sky dome with `THREE.Sky` (turbidity 5.5), `sunPosition` = the directional light's offset direction, sky scale 900 to stay inside the camera far plane. Exposure dropped 1.05 → 0.75 to suit the brighter physical sky.
+- r184 deprecations fixed: `PCFSoftShadowMap` is gone (now PCF + `shadow.radius = 4`), `THREE.Clock` → `THREE.Timer`.
+- `renderer.info.autoReset = false` + manual per-frame reset, so draw-call stats cover all composer passes instead of just the last one.
+- All tunables (SSAO, bloom, sky, exposure + upcoming grass/NPC/fish) live in `src/config.js`.
+- Perf (headless): **147 draw calls / 120 fps with post, 65 / 120 without**. Phase 1 baseline was 34 calls (single render, per-call info reset — not directly comparable to the new accounting).
 
 ## Milestone 1 — Scaffold (2026-06-09)
 
