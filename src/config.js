@@ -55,7 +55,7 @@ export const NPC = {
 export const FISH = {
   intervalMin: 4,
   intervalMax: 10,
-  jumpSpeed: 5.2, // initial vertical velocity
+  jumpSpeed: 6.0, // initial vertical velocity
   gravity: 9.8,
   spawnRadiusMin: 4, // distance from lake center
   spawnRadiusMax: 16,

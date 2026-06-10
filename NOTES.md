@@ -35,6 +35,15 @@ Running log of decisions and bugs, milestone by milestone. (Phase 1 = bottom hal
 - Villager close-ups initially looked black — material dump showed all textures loaded fine (sRGB, 1–4K); they were just standing in tree shadow, backlit. Not a bug.
 - Sky away from the sun read dark slate at exposure 0.75; retuned (turbidity 4.5, rayleigh 1.2, exposure 0.88) — blue in all directions now.
 
+## P2 Milestone 4 — Fish (2026-06-10)
+
+- `src/fish.js`: one pooled fish mesh (merged octahedron body + cone tail, ~0.8 long, metallic flat-shaded with a slight emissive lift so it reads against dark water), one ring mesh, one `Points` droplet cloud — all reused per jump, 3 draw calls total.
+- Scheduler: 4–10s random interval; spawn point sampled in the 4–16m annulus from lake center, re-rolled unless `terrainHeight < −0.6` (belt-and-braces — the annulus is well inside the shore). `lastSpawn` exposed for test assertions.
+- Arc: ballistic (v0 6.0, g 9.8, apex ≈1.8m, ~1.2s airtime) with slow horizontal drift; nose pitches along the velocity vector so the fish rotates through the arc. Splash on entry: expanding fading ring + ~26 droplets with per-droplet velocity and gravity.
+- First version (0.45 long, v0 5.2, small ring) was a barely-visible speck from shore — scaled up 60%, jump raised, ring doubled.
+- `scripts/fish-test.js` (headed): polls fish state, screenshots mid-arc (y>0.6) and during splash, asserts every observed spawn has ground < −0.6 (never on land). Passes clean.
+- Verification gotcha: a forced close-up jump dead ahead of the camera was hidden behind the player; offset jumps to the side for inspection shots.
+
 ## Milestone 1 — Scaffold (2026-06-09)
 
 - Vite 8.0.16 + Three.js 0.184.0, vanilla JS modules, no framework.

@@ -8,6 +8,7 @@ import { createHUD } from './hud.js';
 import { createPostPipeline } from './postfx.js';
 import { GrassField } from './grass.js';
 import { createVillagers } from './npc.js';
+import { FishSystem } from './fish.js';
 import { POST } from './config.js';
 
 const container = document.querySelector('#app');
@@ -40,6 +41,7 @@ character.root.rotation.y = Math.PI; // face the lake
 scene.add(character.root);
 const controller = new CharacterController(character);
 const grass = new GrassField(scene, character.root.position);
+const fish = new FishSystem(scene);
 const cameraRig = new ThirdPersonCamera(camera, character.root, renderer.domElement);
 cameraRig.update(0); // place the camera before first render
 
@@ -54,7 +56,7 @@ const usePost = POST.enabled && new URLSearchParams(location.search).get('nopost
 const post = usePost ? createPostPipeline(renderer, scene, camera) : null;
 
 // Perf probe for the verification harness (negligible cost; ships fine).
-window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, debug: {} };
+window.__lakewalk = { renderer, scene, post, npcs, cameraRig, character, controller, fish, debug: {} };
 
 // With the composer, every pass is its own renderer.render() and info would
 // reset per pass; reset manually once per frame so stats cover the frame.
@@ -80,6 +82,7 @@ renderer.setAnimationLoop((time) => {
   world.water.userData.timeUniform.value += dt;
   grass.update(dt, character.root.position);
   npcs.update(dt, character.root.position);
+  fish.update(dt);
   if (post) post.render();
   else renderer.render(scene, camera);
 });
