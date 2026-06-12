@@ -1,5 +1,18 @@
 # Lakewalk — Build Notes
 
+## P3 Milestone 4 — Balance pass (2026-06-12)
+
+**Final numbers** (all in `config.js`): villager flee 3.6 (player run 5.4, walk 2.1), flee trigger 9m, zig-zag ±1.1 rad every 0.9–1.8s, flights bend back into the bowl past r=52; stamina drain 0.15/s (6.7s bar), regen 0.15/s only while Shift is released, **tired jog 3.4 m/s** (Shift while exhausted — no regen); Hunter rubber-band 0.84×–1.0× player run over 14–34m, prediction lead 0.5s, catch 2.0m.
+
+**Tuning history & reasoning** (each config validated by scripted runs):
+- Start (flee 4.6, drain 0.2, hunter flat 0.95×): bot tagged 0/5 — closing speed vs a fleeing villager was 1.2 m/s; a full bar closes 5m of a 12m gap. Mathematically unwinnable.
+- Flee 3.8 + trigger 9m + cheaper stamina: tagging works (~25s), but the Hunter killed every run ≤99s. Telemetry showed two structural problems: (1) sprint-away gained nothing because the rubber band matched effective sprint speed at 9–15m; (2) the walk-regen phase lost 2.5 m/s — every recovery cycle erased more than a sprint gained. Death spiral by design, not by tuning.
+- **Tired jog is the fix**: Shift while exhausted = 3.4 m/s (vs Hunter near-band 4.54 → slow 1.1 m/s squeeze instead of a 2.5 m/s collapse), at the price of zero regen while pushing. Recovery is now a deliberate gamble, which is the tension the spec asked for.
+- speedFar capped at 1.0 (was 1.05): the spec says "outrunnable"; a faster-than-sprint Hunter contradicted it.
+- **Escape micro-test (passing)**: from 13m on open ground, a 5s full-bar sprint gains +4.2m; the tired jog then loses only 1.12 m/s, leaving ~8s to reach geometry. The lake is the designed reset: the Hunter cannot cut through deep water and must round the shore arc.
+- **Bot-vs-human calibration**: the playtest bot (110ms tick, no aim-leading) manages 3/5 unhunted / 1/5 hunted — its measured handicap. Human math: ambush from 9m at +1.8 m/s closes in ~5s; with travel that's 25–40s per tag → a 2.5–4 minute winnable-but-tense run. Bot scripts kept in `scripts/playtest.js` (`?tune=` overrides any config number for experiments).
+- Bot-side lesson worth keeping: stamina thresholds need hysteresis — the first travel-jog bot re-engaged Shift the instant regen crossed its threshold and dribbled the bar away at 0.14 forever.
+
 ## P3 Milestone 1 — Game states + HUD (2026-06-10)
 
 - `src/game.js`: START → PLAYING → WIN/GAMEOVER state machine with DOM overlay screens matching the HUD aesthetic; Enter/tap advances. Restart fully resets without reload: villagers respawned (fresh random seed), controller repositioned + stamina refilled, timers zeroed, `onRestart` hooks for later systems (hunter, effects).

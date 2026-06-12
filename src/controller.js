@@ -93,7 +93,8 @@ export class CharacterController {
       this.attackFired = true;
     }
 
-    // Stamina: drain while actually sprinting, regen (after a beat) otherwise.
+    // Stamina: sprint drains; Shift while exhausted = tired jog (slower, no
+    // regen — pushing blocks recovery); release Shift to refill.
     const wantsRun = isRunning() && hasInput;
     const running = wantsRun && !this.exhausted && this.stamina > 0;
     const ST = GAME.stamina;
@@ -101,11 +102,14 @@ export class CharacterController {
       this.stamina = Math.max(0, this.stamina - ST.drainPerSec * dt);
       this._regenWait = ST.regenDelay;
       if (this.stamina === 0) this.exhausted = true;
+    } else if (wantsRun) {
+      this._regenWait = ST.regenDelay; // jogging tired: no recovery
     } else {
       this._regenWait -= dt;
       if (this._regenWait <= 0) this.stamina = Math.min(1, this.stamina + ST.regenPerSec * dt);
-      if (this.exhausted && this.stamina >= ST.recoverAt) this.exhausted = false;
     }
+    if (this.exhausted && this.stamina >= ST.recoverAt) this.exhausted = false;
+    this.tiredJogging = wantsRun && !running;
 
     // Camera-relative move direction on the ground plane.
     const moveDir = new THREE.Vector3();
@@ -122,7 +126,13 @@ export class CharacterController {
 
     // Speed eases toward target; direction changes are instant but heading
     // (visual rotation) is damped, which reads as natural turning.
-    let targetSpeed = hasInput ? (running ? RUN_SPEED : WALK_SPEED) : 0;
+    let targetSpeed = hasInput
+      ? running
+        ? RUN_SPEED
+        : this.tiredJogging
+          ? GAME.stamina.tiredJogSpeed
+          : WALK_SPEED
+      : 0;
     if (this.attackLock > 0) targetSpeed = Math.min(targetSpeed, WALK_SPEED * 0.4); // plant feet to swing
     const rate = ACCEL * dt;
     this.speed += THREE.MathUtils.clamp(targetSpeed - this.speed, -rate * 2, rate);
@@ -190,7 +200,8 @@ export class CharacterController {
     } else if (!this.grounded) {
       this._fadeTo('jump');
     } else if (this.speed > 0.15) {
-      const name = running && this.speed > WALK_SPEED + 0.3 ? 'run' : 'walk';
+      // Pick the clip by actual speed so the tired jog uses a slowed run.
+      const name = this.speed > WALK_SPEED + 0.5 ? 'run' : 'walk';
       this._fadeTo(name);
       // Scale playback so stride matches ground speed (anti foot-slide).
       const action = this.actions[name];

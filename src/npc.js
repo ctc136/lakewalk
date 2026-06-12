@@ -7,7 +7,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadRig } from './character.js';
 import { terrainHeight, WATER_LEVEL } from './world.js';
 import { mulberry32 } from './noise.js';
-import { NPC } from './config.js';
+import { NPC, GAME } from './config.js';
 
 const RIGS = [
   { mesh: '/models/npc-1/Idle.fbx', clips: { walk: '/models/npc-1/Walking.fbx', run: '/models/npc-1/Fast Run.fbx' }, height: 1.7 },
@@ -59,6 +59,8 @@ class Villager {
     this.speed = 0;
     this.idleTimer = NPC.idleTimeMin + this.rng() * (NPC.idleTimeMax - NPC.idleTimeMin);
     this.stuckTimer = 0;
+    this.zigTimer = 0;
+    this.zigOffset = 0;
     this._fadeTo('idle');
   }
 
@@ -151,6 +153,28 @@ class Villager {
       const len = Math.hypot(dirX, dirZ) || 1;
       dirX /= len;
       dirZ /= len;
+      // Panicked zig-zag: periodic lateral swerve makes flight catchable by
+      // cutting the corner rather than just outlasting them.
+      this.zigTimer -= dt;
+      if (this.zigTimer <= 0) {
+        const Z = GAME.zigzag;
+        this.zigTimer = Z.intervalMin + this.rng() * (Z.intervalMax - Z.intervalMin);
+        this.zigOffset = (this.rng() * 2 - 1) * Z.angleMax;
+      }
+      const cos = Math.cos(this.zigOffset);
+      const sin = Math.sin(this.zigOffset);
+      [dirX, dirZ] = [dirX * cos - dirZ * sin, dirX * sin + dirZ * cos];
+      // Stay in the bowl: past the meadow ring, bend the flight inward so
+      // chases stay around the lake instead of straggling into the rim.
+      const r = Math.hypot(pos.x, pos.z);
+      if (r > 52) {
+        const w = Math.min(1, (r - 52) / 12);
+        dirX -= (pos.x / r) * w * 1.2;
+        dirZ -= (pos.z / r) * w * 1.2;
+        const dl = Math.hypot(dirX, dirZ) || 1;
+        dirX /= dl;
+        dirZ /= dl;
+      }
       targetSpeed = NPC.fleeSpeed;
     }
 

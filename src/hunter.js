@@ -149,7 +149,9 @@ export class Hunter {
     this.heading += dh * Math.min(1, NPC.turnSpeed * dt);
     this.root.rotation.y = this.heading;
 
-    const maxSpeed = PLAYER_RUN_SPEED * GAME.hunter.speedFactor;
+    const H = GAME.hunter;
+    const band = THREE.MathUtils.clamp((dist - H.nearDist) / (H.farDist - H.nearDist), 0, 1);
+    const maxSpeed = PLAYER_RUN_SPEED * THREE.MathUtils.lerp(H.speedNear, H.speedFar, band);
     this.speed += THREE.MathUtils.clamp(maxSpeed - this.speed, -12 * dt, 9 * dt);
 
     const step = this.speed * dt;

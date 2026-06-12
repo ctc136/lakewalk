@@ -1,4 +1,8 @@
-// All Phase 2 tunables in one place. Tweak freely.
+// All tunables in one place. Tweak freely.
+//
+// Playtest override: ?tune=NPC.fleeSpeed:4.0,GAME.stamina.drainPerSec:0.25
+// (dot-path into the exported objects; numbers only). Used by the balance
+// harness; harmless in normal play.
 
 export const POST = {
   enabled: true, // overridden by ?nopost=1
@@ -44,8 +48,8 @@ export const NPC = {
   idleTimeMin: 2,
   idleTimeMax: 6,
   walkSpeed: 1.5,
-  fleeSpeed: 4.6,
-  fleeTriggerDist: 12,
+  fleeSpeed: 3.6, // well below player run (5.4); zig-zags cut it further
+  fleeTriggerDist: 9, // sneak distance: lets the player open with an ambush burst
   fleeSafeDist: 25,
   maxWadeDepth: 0.12, // ankle height
   treeAvoidRadius: 1.1,
@@ -57,13 +61,19 @@ export const GAME = {
   attackArcDeg: 120, // total cone in front of the player
   attackCooldown: 1.0, // seconds
   stamina: {
-    drainPerSec: 0.2, // full bar ≈ 5s of sprint
-    regenPerSec: 0.12, // ≈ 8.3s to refill
+    drainPerSec: 0.15, // full bar ≈ 6.7s of sprint
+    regenPerSec: 0.15, // ≈ 6.7s to refill — but only while Shift is released
     regenDelay: 0.7, // pause after sprinting before regen kicks in
     recoverAt: 0.25, // exhausted until the bar refills to this level
+    tiredJogSpeed: 3.4, // Shift while exhausted: slower jog, no regen
   },
   hunter: {
-    speedFactor: 0.95, // × player run speed
+    // Rubber-band pursuit: × player run speed, lerped by distance so the
+    // Hunter looms when far but a stamina-managed sprint can break away.
+    speedNear: 0.84, // sprint escapes gain ~0.9 m/s inside this band
+    speedFar: 1.0, // never faster than the player's sprint ("outrunnable")
+    nearDist: 14,
+    farDist: 34,
     predictTime: 0.5, // seconds of player velocity lead
     catchDist: 2.0,
     spawnCue: 2.2, // seconds of roar banner + camera shake
@@ -71,11 +81,10 @@ export const GAME = {
     vignetteFull: 6, // distance where it peaks
     maxWadeDepth: 0.12,
   },
-  villagerFleeSpeed: 4.9, // just under player run speed (5.4)
   zigzag: {
     intervalMin: 0.9, // panicked direction wobble while fleeing
     intervalMax: 1.8,
-    angleMax: 0.9, // radians of lateral swerve
+    angleMax: 1.1, // radians of lateral swerve
   },
 };
 
@@ -88,3 +97,23 @@ export const FISH = {
   spawnRadiusMax: 16,
   splashParticles: 26,
 };
+
+// ?tune= overrides (numbers only), e.g. ?tune=NPC.fleeSpeed:4.0
+const ROOTS = { POST, SKY, GRASS, NPC, GAME, FISH };
+if (typeof location !== 'undefined') {
+  const tune = new URLSearchParams(location.search).get('tune');
+  if (tune) {
+    for (const pair of tune.split(',')) {
+      const [path, raw] = pair.split(':');
+      const val = parseFloat(raw);
+      if (!path || !Number.isFinite(val)) continue;
+      const keys = path.split('.');
+      let obj = ROOTS[keys[0]];
+      for (let i = 1; i < keys.length - 1 && obj; i++) obj = obj[keys[i]];
+      if (obj && keys[keys.length - 1] in obj) {
+        obj[keys[keys.length - 1]] = val;
+        console.log(`[tune] ${path} = ${val}`);
+      }
+    }
+  }
+}
