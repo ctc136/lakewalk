@@ -1,5 +1,20 @@
 # Lakewalk — Build Notes
 
+## P3 Milestone 5 — Hardening (2026-06-12)
+
+- Full Phase 1–3 regression: game-flow, attack, hunter, escape, NPC-flee, fish, and touch tests all pass. Two tests needed updating for Phase 3 itself (not bugs): npc-test must press Enter past the START screen, and touch-test's first tap now begins the game (that *is* the mobile UX) before the joystick drag.
+- Perf with the Hunter active, sprinting, vignette on: **120 fps, 258 draw calls, 1.46M triangles** (vs 281 calls before Phase 3 — a poofed villager offsets the added Hunter). No perf regression beyond the new characters.
+- Game-arc gallery below; README rewritten around the game rules.
+
+## Phase 3 game-arc gallery
+
+| | |
+| --- | --- |
+| ![Start](docs/screenshots/p3-start.png) *START screen* | ![Attack](docs/screenshots/p3-attack.png) *Attack swing* |
+| ![Poof](docs/screenshots/p3-poof.png) *Tag poof + counter* | ![Hunter spawn](docs/screenshots/p3-hunter-spawn.png) *"THE HUNTER HAS AWOKEN"* |
+| ![Vignette](docs/screenshots/p3-vignette.png) *Danger vignette* | ![Game over](docs/screenshots/p3-gameover.png) *Caught* |
+| ![Win](docs/screenshots/p3-win.png) *All villagers tagged* | |
+
 ## P3 Milestone 4 — Balance pass (2026-06-12)
 
 **Final numbers** (all in `config.js`): villager flee 3.6 (player run 5.4, walk 2.1), flee trigger 9m, zig-zag ±1.1 rad every 0.9–1.8s, flights bend back into the bowl past r=52; stamina drain 0.15/s (6.7s bar), regen 0.15/s only while Shift is released, **tired jog 3.4 m/s** (Shift while exhausted — no regen); Hunter rubber-band 0.84×–1.0× player run over 14–34m, prediction lead 0.5s, catch 2.0m.

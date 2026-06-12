@@ -14,6 +14,10 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
 await page.waitForTimeout(3500);
 
+// Phase 3: first tap dismisses the START screen (that's the mobile begin UX).
+await page.mouse.click(422, 100);
+await page.waitForTimeout(400);
+
 const before = await page.screenshot({ path: 'shots/m6-joy-before.png' });
 
 // Joystick center: left 28 + 60, bottom 28 + 60.

@@ -11,6 +11,8 @@ page.on('pageerror', (e) => errors.push(String(e)));
 
 await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
 await page.waitForTimeout(4500);
+await page.keyboard.press('Enter'); // dismiss the Phase 3 START screen
+await page.waitForTimeout(300);
 
 const snapshot = () =>
   page.evaluate(() => {
