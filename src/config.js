@@ -48,8 +48,8 @@ export const NPC = {
   idleTimeMin: 2,
   idleTimeMax: 6,
   walkSpeed: 1.5,
-  fleeSpeed: 2.0, // well below player run (5.4); zig-zags cut it further
-  fleeTriggerDist: 3, // sneak distance: lets the player open with an ambush burst
+  fleeSpeed: 2.0, // just under player walk (2.1); zig-zags cut it further, so walking catches them
+  fleeTriggerDist: 3, // just outside attackRange (2.5): NPCs only spook when you're nearly on them
   fleeSafeDist: 25,
   maxWadeDepth: 0.12, // ankle height
   treeAvoidRadius: 1.1,
@@ -68,10 +68,10 @@ export const GAME = {
     tiredJogSpeed: 3.4, // Shift while exhausted: slower jog, no regen
   },
   hunter: {
-    // Rubber-band pursuit: × player run speed, lerped by distance so the
-    // Hunter looms when far but a stamina-managed sprint can break away.
-    speedNear: 0.34, // sprint escapes gain ~0.9 m/s inside this band
-    speedFar: 0.74, // never faster than the player's sprint ("outrunnable")
+    // Rubber-band pursuit: × player run speed (5.4), lerped by distance so the
+    // Hunter closes ground from afar but slows right down once it's near.
+    speedNear: 0.34, // ≈1.8 m/s: slower than walking (2.1), so any movement escapes inside nearDist
+    speedFar: 0.74, // ≈4.0 m/s: beats a tired jog (3.4), but a sprint (5.4) still pulls away
     nearDist: 14,
     farDist: 34,
     predictTime: 0.5, // seconds of player velocity lead
