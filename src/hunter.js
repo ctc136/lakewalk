@@ -8,11 +8,11 @@ import { terrainHeight, WATER_LEVEL, LAKE_RADIUS } from './world.js';
 import { GAME, NPC } from './config.js';
 
 const RIG = {
-  mesh: '/models/hunter/Idle.fbx',
+  mesh: `${import.meta.env.BASE_URL}models/hunter/Idle.fbx`,
   clips: {
-    walk: '/models/hunter/Walking.fbx',
-    run: '/models/hunter/Fast Run.fbx',
-    attack: '/models/npc-1/Attack.fbx', // shared Mixamo skeleton naming
+    walk: `${import.meta.env.BASE_URL}models/hunter/Walking.fbx`,
+    run: `${import.meta.env.BASE_URL}models/hunter/Fast Run.fbx`,
+    attack: `${import.meta.env.BASE_URL}models/npc-1/Attack.fbx`, // shared Mixamo skeleton naming
   },
   height: 2.6, // bigger than the 1.8 player
 };

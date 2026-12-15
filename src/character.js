@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
-const CHARACTER_FBX = '/models/Old Man Idle.fbx';
+const CHARACTER_FBX = `${import.meta.env.BASE_URL}models/Old Man Idle.fbx`;
 const CLIP_FILES = {
-  walk: '/models/Walking.fbx',
-  run: '/models/Running.fbx',
-  jump: '/models/Jumping.fbx',
+  walk: `${import.meta.env.BASE_URL}models/Walking.fbx`,
+  run: `${import.meta.env.BASE_URL}models/Running.fbx`,
+  jump: `${import.meta.env.BASE_URL}models/Jumping.fbx`,
   // Mixamo clips share bone names across rigs, so the npc-1 attack binds
   // to the player skeleton too.
-  attack: '/models/npc-1/Attack.fbx',
+  attack: `${import.meta.env.BASE_URL}models/npc-1/Attack.fbx`,
 };
 const TARGET_HEIGHT = 1.8; // Mixamo exports in centimeters; rescale to ~1.8 units
 
