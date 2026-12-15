@@ -85,6 +85,10 @@ const CSS = /* css */ `
   overflow: hidden;
   z-index: 10;
 }
+/* Phones: lift the bar above the joystick and buttons along the bottom. */
+@media (pointer: coarse) {
+  .stamina-wrap { bottom: 172px; width: min(220px, 50vw); }
+}
 .stamina-fill {
   height: 100%;
   width: 100%;
