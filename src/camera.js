@@ -27,8 +27,8 @@ export class ThirdPersonCamera {
     this._shake = null;
 
     domElement.addEventListener('pointerdown', (e) => {
-      // The touch joystick (left-bottom corner) owns its own pointers.
-      if (e.target.closest && e.target.closest('.joystick')) return;
+      // The touch joystick and the jump/attack buttons own their own pointers.
+      if (e.target.closest && e.target.closest('.joystick, .touch-btn')) return;
       this._dragging = true;
       this._lastX = e.clientX;
       this._lastY = e.clientY;

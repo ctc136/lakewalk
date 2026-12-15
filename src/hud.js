@@ -86,6 +86,11 @@ const CSS = /* css */ `
   user-select: none;
   -webkit-user-select: none;
 }
+/* Phones: the credit line wraps across the whole bottom edge and runs into
+   the controls and the stamina bar, so it stays desktop-only. */
+@media (pointer: coarse) {
+  .hud-credit { display: none; }
+}
 `;
 
 export function createHUD() {
@@ -166,7 +171,7 @@ function createTouchControls() {
   stick.addEventListener('pointercancel', release);
 
   const jump = document.createElement('button');
-  jump.className = 'jump-btn joystick'; // joystick class = camera ignores it
+  jump.className = 'jump-btn touch-btn'; // touch-btn class = camera ignores it
   jump.textContent = 'JUMP';
   document.body.appendChild(jump);
   jump.addEventListener('pointerdown', (e) => {
@@ -176,7 +181,7 @@ function createTouchControls() {
   });
 
   const attack = document.createElement('button');
-  attack.className = 'attack-btn joystick';
+  attack.className = 'attack-btn touch-btn';
   attack.textContent = 'ATTACK';
   document.body.appendChild(attack);
   attack.addEventListener('pointerdown', (e) => {
