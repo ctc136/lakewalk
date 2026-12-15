@@ -70,8 +70,8 @@ export const GAME = {
   hunter: {
     // Rubber-band pursuit: × player run speed (5.4), lerped by distance so the
     // Hunter closes ground from afar but slows right down once it's near.
-    speedNear: 0.34, // ≈1.8 m/s: slower than walking (2.1), so any movement escapes inside nearDist
-    speedFar: 0.74, // ≈4.0 m/s: beats a tired jog (3.4), but a sprint (5.4) still pulls away
+    speedNear: 0.408, // ≈2.2 m/s: just over walking (2.1) — up close you have to jog or sprint
+    speedFar: 0.888, // ≈4.8 m/s: beats a tired jog (3.4), but a sprint (5.4) still pulls away
     nearDist: 14,
     farDist: 34,
     predictTime: 0.5, // seconds of player velocity lead
@@ -79,7 +79,7 @@ export const GAME = {
     spawnCue: 2.2, // seconds of roar banner + camera shake
     vignetteStart: 30, // distance where the red vignette begins
     vignetteFull: 6, // distance where it peaks
-    maxWadeDepth: 0.12,
+    maxWadeDepth: 0.5, // ≥ player's 0.45 knee-wade, so the shallows aren't a safe zone
   },
   zigzag: {
     intervalMin: 0.9, // panicked direction wobble while fleeing

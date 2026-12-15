@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadRig } from './character.js';
-import { terrainHeight, WATER_LEVEL } from './world.js';
+import { terrainHeight, WATER_LEVEL, LAKE_RADIUS } from './world.js';
 import { GAME, NPC } from './config.js';
 
 const RIG = {
@@ -45,6 +45,7 @@ export class Hunter {
     this.anim = '';
     this.heading = 0;
     this.speed = 0;
+    this.orbit = 0; // shore-circling direction while the lake blocks the way: ±1, 0 = none
   }
 
   _fadeTo(name) {
@@ -67,6 +68,7 @@ export class Hunter {
     this.heading = Math.atan2(playerPos.x - x, playerPos.z - z);
     this.root.rotation.y = this.heading;
     this.speed = 0;
+    this.orbit = 0;
     this.active = true;
     this.attacking = false;
     this.root.visible = true;
@@ -89,6 +91,36 @@ export class Hunter {
       Math.hypot(x, z) < 130 &&
       terrainHeight(x, z) > WATER_LEVEL - GAME.hunter.maxWadeDepth
     );
+  }
+
+  // Can the Hunter walk a straight line from a to b? (1 m samples)
+  _lineClear(ax, az, bx, bz) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az));
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      if (!this._passable(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
+    }
+    return true;
+  }
+
+  // Lake in the way: circle the shore toward the player's side. Commits to
+  // one direction so it can't dither when the player is dead opposite (the
+  // old "jog in place on the far shore" bug); switches only once the other
+  // way round is clearly shorter.
+  _shoreDir(px, pz, tx, tz) {
+    const a = Math.atan2(px, pz); // azimuth, matching x = r·sin a, z = r·cos a
+    let diff = Math.atan2(tx, tz) - a;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    const side = Math.sign(diff) || 1;
+    if (!this.orbit || (side !== this.orbit && Math.abs(diff) < Math.PI - 0.6)) this.orbit = side;
+    // Tangent toward increasing azimuth × side, plus an outward nudge that
+    // keeps it on the sand rather than scraping the waterline.
+    const r = Math.hypot(px, pz) || 1;
+    const out = THREE.MathUtils.clamp((LAKE_RADIUS + 4 - r) / 4, 0, 1) * 0.6;
+    const dx = Math.cos(a) * this.orbit + Math.sin(a) * out;
+    const dz = -Math.sin(a) * this.orbit + Math.cos(a) * out;
+    const len = Math.hypot(dx, dz) || 1;
+    return [dx / len, dz / len];
   }
 
   _avoidTrees(dirX, dirZ) {
@@ -133,14 +165,22 @@ export class Hunter {
       return true;
     }
 
-    // Pursue the predicted player position.
-    const tx = playerPos.x + playerVel.x * GAME.hunter.predictTime;
-    const tz = playerPos.z + playerVel.z * GAME.hunter.predictTime;
-    let dirX = tx - pos.x;
-    let dirZ = tz - pos.z;
-    const len = Math.hypot(dirX, dirZ) || 1;
-    dirX /= len;
-    dirZ /= len;
+    // Pursue the predicted player position — or, with the lake in the way,
+    // run around the shore toward them.
+    let dirX;
+    let dirZ;
+    if (this._lineClear(pos.x, pos.z, playerPos.x, playerPos.z)) {
+      this.orbit = 0;
+      const tx = playerPos.x + playerVel.x * GAME.hunter.predictTime;
+      const tz = playerPos.z + playerVel.z * GAME.hunter.predictTime;
+      dirX = tx - pos.x;
+      dirZ = tz - pos.z;
+      const len = Math.hypot(dirX, dirZ) || 1;
+      dirX /= len;
+      dirZ /= len;
+    } else {
+      [dirX, dirZ] = this._shoreDir(pos.x, pos.z, playerPos.x, playerPos.z);
+    }
     [dirX, dirZ] = this._avoidTrees(dirX, dirZ);
 
     const targetHeading = Math.atan2(dirX, dirZ);

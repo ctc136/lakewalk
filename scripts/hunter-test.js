@@ -32,14 +32,15 @@ if (!s.banner) fail('no roar banner');
 console.log(`hunter spawned at ${s.dist.toFixed(1)}m with banner`);
 await page.screenshot({ path: 'shots/p3m3-spawn.png' });
 
-// 2. Distance decreases over time (player standing still).
+// 2. Gets around the lake (player standing still). It spawns dead opposite,
+// so it must circle the shore — the old straight-line chase stalled at ~50m.
 const d0 = s.dist;
-await page.waitForTimeout(3000);
+await page.waitForTimeout(15000);
 const d1 = await page.evaluate(() =>
   window.__test.hunter.distanceTo(window.__lakewalk.character.root.position)
 );
-if (d1 >= d0 - 5) fail(`hunter not closing: ${d0.toFixed(1)} -> ${d1.toFixed(1)} in 3s`);
-console.log(`hunter closed ${d0.toFixed(1)} -> ${d1.toFixed(1)}m in 3s`);
+if (d1 >= 30) fail(`hunter not getting around the lake: ${d0.toFixed(1)} -> ${d1.toFixed(1)} in 15s`);
+console.log(`hunter closed ${d0.toFixed(1)} -> ${d1.toFixed(1)}m in 15s`);
 
 // 3. Vignette at close range.
 await page.evaluate(() => window.__test.teleportHunterToPlayer(8));

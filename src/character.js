@@ -47,12 +47,27 @@ function fixMaterials(root) {
   });
 }
 
+// Some Mixamo exports (both villager rigs) carry duplicate bone chains: a
+// sub-mesh like the shirt or body skins to its own copy of e.g. LeftArm. The
+// mixer only animates the first bone it finds by name, so those parts stay
+// frozen in the T-pose bind pose. Rebind every skinned mesh to that bone.
+function unifySkeletons(root) {
+  root.traverse((obj) => {
+    if (!obj.isSkinnedMesh) return;
+    const old = obj.skeleton.bones;
+    const bones = old.map((b) => THREE.PropertyBinding.findNode(root, b.name) || b);
+    if (bones.every((b, i) => b === old[i])) return;
+    obj.bind(new THREE.Skeleton(bones, obj.skeleton.boneInverses), obj.bindMatrix);
+  });
+}
+
 // Generic Mixamo rig loader: mesh + skeleton + first clip from meshUrl,
 // extra clips (renamed) from sibling FBX files. Returns the scaled base and
 // the clip list — callers build mixers/actions (NPCs clone the base first).
 export async function loadRig(meshUrl, clipUrls, targetHeight) {
   const loader = new FBXLoader();
   const base = await loader.loadAsync(encodeURI(meshUrl));
+  unifySkeletons(base);
   const scale = targetHeight / new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y;
   base.scale.setScalar(scale);
   fixMaterials(base);
