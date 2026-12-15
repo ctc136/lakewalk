@@ -90,8 +90,30 @@ const CSS = /* css */ `
    the controls and the stamina bar, so it stays desktop-only. */
 @media (pointer: coarse) {
   .hud-credit { display: none; }
+  /* The one-line hint is wider than a phone, so let it wrap and keep it
+     16px inside each edge, centered. */
+  .hud-hint {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    width: fit-content;
+    margin: 0 auto;
+    white-space: normal;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+  }
 }
+.hud-hint.off { display: none; }
 `;
+
+let hintEl = null;
+
+// Called when a round starts: the HUD counter and timer take the top edge,
+// and the start screen already lists the controls, so the hint goes away.
+export function hideHint() {
+  if (hintEl) hintEl.classList.add('off');
+}
 
 export function createHUD() {
   const style = document.createElement('style');
@@ -102,13 +124,14 @@ export function createHUD() {
   hint.className = 'hud-hint';
   const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   hint.textContent = isTouch
-    ? 'Left stick: move (push far to run) · JUMP button · drag to look'
-    : 'WASD move · Shift run · Space jump · drag to orbit · scroll to zoom';
+    ? 'Joystick: move (push far to run) · ATTACK to tag · JUMP · drag to look'
+    : 'WASD move · Shift run · F attack · Space jump · drag to orbit · scroll to zoom';
   document.body.appendChild(hint);
 
   onFirstInput(() => {
     setTimeout(() => hint.classList.add('fade'), 1800);
   });
+  hintEl = hint;
 
   const credit = document.createElement('div');
   credit.className = 'hud-credit';

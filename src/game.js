@@ -2,6 +2,7 @@
 // no page reload). Owns the game HUD (villager counter, stamina bar, timer)
 // and the overlay screens, styled to match the Phase 1 HUD.
 import { GAME } from './config.js';
+import { hideHint } from './hud.js';
 
 const CSS = /* css */ `
 .game-screen {
@@ -205,6 +206,7 @@ export class Game {
 
   begin() {
     this.state = 'PLAYING';
+    hideHint();
     this.elapsed = 0;
     this.tagged = 0;
     this.screen.classList.add('hidden');
