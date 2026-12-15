@@ -21,7 +21,7 @@ const CSS = /* css */ `
 }
 .game-screen h1 {
   margin: 0;
-  font-size: 52px;
+  font-size: clamp(34px, 11vw, 52px); /* shrinks so LAKE TERROR fits a phone */
   letter-spacing: 0.12em;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
 }
@@ -177,7 +177,7 @@ export class Game {
     const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
     this.screen.className = 'game-screen';
     this.screen.innerHTML = `
-      <h1>LAKEWALK</h1>
+      <h1>LAKE TERROR</h1>
       <div class="sub">Tag all <b>5 villagers</b> before the <b>Hunter</b> catches you.<br/>
       Sprinting drains stamina — corner villagers with it, or save it to escape.</div>
       <div class="sub">${
