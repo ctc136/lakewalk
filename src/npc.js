@@ -10,8 +10,8 @@ import { mulberry32 } from './noise.js';
 import { NPC, GAME } from './config.js';
 
 const RIGS = [
-  { mesh: '/models/npc-1/Idle.fbx', clips: { walk: '/models/npc-1/Walking.fbx', run: '/models/npc-1/Fast Run.fbx' }, height: 1.7 },
-  { mesh: '/models/npc-2/Idle.fbx', clips: { walk: '/models/npc-2/Walking.fbx', run: '/models/npc-2/Fast Run.fbx' }, height: 1.72 },
+  { mesh: `${import.meta.env.BASE_URL}models/npc-1/Idle.fbx`, clips: { walk: `${import.meta.env.BASE_URL}models/npc-1/Walking.fbx`, run: `${import.meta.env.BASE_URL}models/npc-1/Fast Run.fbx` }, height: 1.7 },
+  { mesh: `${import.meta.env.BASE_URL}models/npc-2/Idle.fbx`, clips: { walk: `${import.meta.env.BASE_URL}models/npc-2/Walking.fbx`, run: `${import.meta.env.BASE_URL}models/npc-2/Fast Run.fbx` }, height: 1.72 },
 ];
 
 const CLIP_NATURAL_SPEED = { walk: 1.5, run: 4.5 };
